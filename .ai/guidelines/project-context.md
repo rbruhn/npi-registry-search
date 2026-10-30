@@ -22,5 +22,22 @@ A Laravel 13 + Livewire 4 app that searches the CMS NPI Registry API (`https://n
 
 ## Tests
 - Pest. `Http::preventStrayRequests()` in every test; fake CMS with fixture JSON from real responses in `tests/Fixtures/npi/`.
-- Write the failing test first, then the code. Don't change a test to make code pass without saying so.
+- Prefer feature tests that describe behavior: drive the pages with `Livewire::test()` and fake only the HTTP boundary with `Http::fake()`. Never mock `NpiRegistry`, `SearchCriteria` or `Provider` in page tests; the real code path must run.
+- Write the failing test first, confirm it fails for the right reason, then write the code.
+- While working, run the narrowest test (`php artisan test --filter=...`). Run the full suite before every commit.
+
+### Never weaken a test to get green
+- Never change a test, an assertion or a fixture to make code pass without asking first and saying why.
+- That includes: loosening an assertion (exact value to `toContain`, count to `not->toBeEmpty`), mocking the thing under test, adding `skip()`/`markTestSkipped`/`todo()`, deleting a test, or editing a fixture so it matches the code instead of the real API.
+- When a diff touches `tests/`, list those changes separately so they get their own review.
+
+### No tautological tests
+- Expected values come from the fixture or are written out literally (`'Matched on mailing address: Tallahassee, FL'`), never computed with the same logic as the code under test.
+- Don't assert only what a fake or mock was told to return; assert what the user sees or what was sent to CMS.
+
+### Mutation testing
+- Critical logic gets mutation testing: `SearchCriteria` (parameter whitelist, validation rules), `Provider` (display names, picking addresses by `address_purpose`, the match note), and page clamping in `NpiRegistry` and `SearchResults`.
+- Mark those tests with `->covers(...)` and run `vendor/bin/pest --mutate`. Add tests for surviving mutants that represent real behavior.
+
+### Live API
 - The live API test is in the `live` group and skipped by default: `php artisan test --group=live`.
