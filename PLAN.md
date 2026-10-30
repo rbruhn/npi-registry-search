@@ -1,0 +1,371 @@
+# NPI Registry Search — plan
+
+Laravel 13, Livewire 4, Tailwind 4, Pest 5. A search page and a results page for the CMS NPI Registry, laid out like the official registry's `/search` and `/results`.
+
+**Why this stack:** BetterRX's own stack is Laravel and Livewire, and the spec gives a bonus for a Laravel backend. Livewire keeps every call to the NPI API on the server, which the spec requires, without building a separate JSON API for a JavaScript front end. Pest is the test runner I use day to day.
+
+## What the app does, start to finish
+
+1. On `/search` (`/` redirects there), the user fills in the search form and presses Search.
+   - Required by the spec: first name, last name, NPI number, taxonomy description, city, state, ZIP.
+   - Extra filters: **Provider type** (Any / Individual / Organization), **Organization name**, **Address type** (Any / Primary practice location / Secondary practice location / Any practice location / Mailing), and an **Exact first name** checkbox.
+   - **Why the extras:** each one fixes a real gap found in the API docs or live testing, and the official CMS search form offers the same kinds of filters (see "What the official registry does" below):
+     - **Organization name:** first and last name only search individuals, so without it there is no way to find a pharmacy or hospice by name.
+     - **Exact first name:** first names include nicknames by default ("Robert" also finds Bob), which looks like a bug to a user who doesn't know.
+     - **Address type:** city, state and ZIP match mailing and secondary addresses by default, which explains results that seem to be in the wrong city.
+     - **Provider type:** city and taxonomy searches return people and organizations mixed together. This lets the user keep only organizations (e.g. pharmacies) or only individuals (e.g. pharmacists). Example: Tallahassee + "pharm" returned 70 organizations and 28 individuals.
+2. Livewire validates the form on the server. If it's valid, the browser goes to `/results?…criteria…`, for example `/results?last_name=smith&city=quincy&state=FL`. The form is no longer on screen.
+3. The results page reads the criteria from the URL, validates them again, and calls `NpiRegistry::search()`. The service sends one GET to `https://npiregistry.cms.hhs.gov/api/?version=2.1` with only whitelisted parameters, `limit=50` and `skip=(page - 1) × 50`.
+4. Each result is mapped to a `Provider` object (NPI, type, display name, primary taxonomy, all addresses, phone).
+5. The results page shows a one-line summary of the search ("Last name: smith · City: Quincy · State: FL") with **Modify search** (back to the form, filled in) and **New search** (an empty form). Below that, 50 rows with a "Results 51 – 100" heading and **Previous** / **Next** buttons. Next appears only when the current page came back full (50 rows) and the page is below 24. Page 24 holds results 1,151–1,200, the API's maximum.
+6. Clicking a provider's NPI expands a full-width details panel directly under that row, laid out like the official provider page, with a link to the official `provider-view/{npi}` page. Clicking again, or a Close button, collapses it, and the user is still in the same place in the results. Several rows can be open at once.
+7. The criteria and page number are kept in the results URL (`/results?last_name=smith&city=quincy&state=FL&page=3`).
+   - **Why:** refresh, the browser back button and a shared link all bring back the same page of the same search.
+
+### Why the search goes in the URL
+
+The official registry keeps the search out of the URL: refreshing `/results` sends you back to an empty form. We put the criteria and page in the URL on purpose.
+
+- **Refresh doesn't lose the search.** On the official site, an accidental refresh throws it away.
+- **Back and Forward work** between pages, and between the results and the form.
+- **Bookmarks and sharing:** a nurse can send a coworker a link to the exact list they're looking at.
+- **Support escalations:** a customer who reports "the search shows the wrong thing" can send the URL, and an engineer sees exactly what they saw, without asking what they typed.
+
+Costs, and how they're handled:
+- **The search is visible and recorded** in browser history, server access logs, and anywhere the link is pasted. That's acceptable here because NPI data is public information about providers, not patients.
+- **Anyone can edit the URL,** so the results page validates it exactly like a form submission (see "Editing a results URL by hand").
+- **Long URLs** when many filters are used. Cosmetic only.
+
+**When this would be the wrong choice:** if a search involved patient data, such as a patient's name, date of birth or medical record number, it must **not** go in the URL. URLs end up in logs, history and shared links, so that would leak protected health information (PHI). That search would be sent as a POST body and kept out of the address bar, the way the official site does it.
+
+### Why separate search and results pages
+
+- **The form is tall:** seven spec fields plus the extra filters. With the form above the results, the results would start far down the page and every page change would scroll past it.
+- **The URL always describes what's on screen:** there is no form on the results page, so there's no "edited the form but didn't press Search" state that could leave the URL and the results out of step.
+- **Each URL means one thing:** `/search` is the form, and `/results?…` is one page of one search. The browser's Back button does the right thing on its own: from page 3 to page 2, and from page 1 to the form.
+- **Two small Livewire components** instead of one that switches modes, which is simpler to build and test.
+- **Same structure as the official registry,** which uses `/search` and `/results`, so its users will recognize it. The difference is that its `/results` URL carries nothing (see below), and ours carries the whole search.
+- **Cost:** refining a search takes one more click (Modify search). The form comes back filled in, so it's quick.
+
+### Editing a results URL by hand
+
+Changing a value in the address bar and pressing Enter is a full page load, the same as opening a bookmark or a shared link. The app can't tell them apart and doesn't need to: all of them are a search described by a URL.
+
+- Only the known search fields are read. Any other parameter is ignored.
+- The criteria are validated with the same rules as the form.
+  - **Valid:** run that search (from cache, or one call to CMS) and show the page from the URL, clamped to 1–24. If the page is past the end, show "No more results" with a link to page 1.
+  - **Invalid:** show the validation errors with a **Modify search** link that opens the form filled in with those values. No call to CMS.
+- If someone changes the city but leaves `page=3`, they get page 3 of the new search. The "Results 101 – 150" heading makes that clear, and it's what the URL asked for.
+
+### Why Previous/Next paging and not "Load more"
+
+The spec allows either. I first planned Load more (append the next 50 rows), then changed it:
+
+- **Livewire state:** Livewire sends a component's public properties to the browser and back on every request. Appending would mean carrying up to 1,200 providers back and forth on every click, including expanding a provider. With paging, the state is just the criteria and a page number, and the 50 rows are rebuilt on the server from the cache.
+- **The official registry replaces rows too**, but its paging is weak (see below). Previous/Next with the page in the URL is that same model done properly.
+- **Shareable and refresh-safe:** a page number in the URL can be bookmarked and restored, while an appended list can't.
+- **Small pages:** only 50 rows are ever on screen, so the page stays fast on any device.
+- **Why not numbered pages ("3 of 17")?** The API doesn't return a total count. `result_count` is only the number of rows on the current page. Finding the total would mean fetching all six API pages for every search, which would waste the hourly rate limit.
+
+### Why expandable rows for provider details
+
+The spec allows a modal, a back button, split view, or another solution, and lets us either format the details ourselves or use `https://npiregistry.cms.hhs.gov/provider-view/{npi}`.
+
+- **Why not embed the official page:** CMS sends `X-Frame-Options: SAMEORIGIN`, so browsers refuse to show it inside another site. "Using the URL" can only mean sending the user off to the CMS site, which is the weakest way to "return to the search results easily". We still link to it, opening in a new tab.
+- **Why format it ourselves at no extra cost:** every search result already contains the provider's whole record (all addresses, taxonomies, identifiers, endpoints, other names). The details are already in the cached page, so expanding a row makes no request to CMS.
+- **Why expandable rows over the alternatives:**
+  - **Modal:** the details are long (several addresses, taxonomy table, endpoints, identifiers), which makes a cramped scrolling box, especially on a phone.
+  - **Separate page:** going back re-renders the results, and the "Back to results" link lands at the top of the results rather than on the row.
+  - **Split view:** has to collapse to one column on a phone anyway, and is the most work.
+  - **Expandable row:** the details open where the user clicked, closing them leaves the user exactly where they were, several providers can be open side by side to compare, and on phones it's a card that expands.
+
+## What the official registry does (https://npiregistry.cms.hhs.gov/search, checked Oct 30, 2026)
+
+- **Form:**
+  - NPI Type (Any / Individual / Organization).
+  - Name fields grouped "for individuals" (first, last) and "for organizations" (organization name, authorized official first and last).
+  - City, State, Country, Postal Code.
+  - Address Type (Any / Primary Location / Secondary Location).
+  - An "Exact Matches only" checkbox.
+- **Results:** a table of NPI, Name, NPI Type icon, Primary Practice Address, Phone and Primary Taxonomy, 100 rows at a time, with a "Results: 1 – 100" heading.
+- **Weaknesses we avoid:**
+  - **The matched address isn't shown:** the table always shows the primary practice address, which is correct, but it isn't always the address that matched the search. A Tallahassee search lists a pharmacist whose row says Crawfordville, because she matched on her Tallahassee mailing address, which the table doesn't show. We keep the primary practice address in that column and add a note when the match was on another address (see Provider below).
+  - **Paging:**
+    - The **More** button replaces the rows and jumps to the top of the page.
+    - The first click repeats results 1–100; it takes a second click to get 101–200.
+    - There is no Previous button.
+    - The site is a single-page app: the browser loads `/search` once, and its JavaScript does the rest. It has two URLs, but `/results` is never requested from the server. The network log shows only `GET /search`, then a `POST /RegistryBack/search` for the search and another for the More click, while the JavaScript changes the address bar to `/results` itself.
+    - The `/results` URL carries no criteria or page. Loading it directly (refresh, bookmark, or a shared link) redirects to `/search` with an empty form, so the search is lost.
+    - We page from a server-side page number (no repeat), offer Previous, and keep the criteria and page in the URL.
+- **Provider page** (`/provider-view/{npi}`; checked 1215115373, an organization, and 1104241314, an individual):
+  - Header: name with prefix ("Mr. OSITA ABANAH"). Sex for individuals; "Organization Subpart" for organizations.
+  - Summary: NPI, Last Updated, Certification Date.
+  - Details: Enumeration Date, NPI Type, Sole Proprietor (individuals), Status.
+  - Authorized Official (organizations): name, title, phone.
+  - Mailing Address and Primary Practice Address, each with phone, fax and a "View Map" link, then Secondary Practice Address(es).
+  - Health Information Exchange (endpoints table), Other Identifiers, and Taxonomy (primary yes/no, code + description, state, license number).
+  - The same "not licensed or credentialed" note.
+  - Empty sections are shown as blank tables. We hide them instead.
+  - The page can't be embedded in another site (`X-Frame-Options: SAMEORIGIN`).
+- **Rate limit:** "NPPES has limited the amount of NPI Registry queries that can be completed per hour." **Why it matters:** caching is required, not optional, and a rate-limit error needs a friendly message.
+
+## API facts this design depends on
+
+Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 2026.
+
+**Paging**
+- `limit` is 1–200 (default 10). `skip` goes up to 1,000. So any search tops out at 1,200 records, which is why the spec says 1,200.
+- `result_count` is the number of results **on this page**, not a total.
+
+**Errors**
+- Errors come back as HTTP 200 with an `Errors` array, and one response can hold several. Seen so far:
+  - 07: state requires additional search criteria
+  - 09: enumeration_type requires additional search criteria
+  - 10: address_purpose requires additional search criteria
+  - 13: cannot mix type 1 and type 2 search criteria
+
+**Provider types**
+- `enumeration_type` NPI-1 is an individual (name in `first_name`, `last_name`, `middle_name`, `credential`). NPI-2 is an organization (name in `organization_name`).
+- `first_name` and `last_name` only search individuals. `organization_name` only searches organizations, and matches all of an organization's names (legal, DBA, former, other), so a result can show a different name than the one typed.
+- Mixing individual and organization criteria is error 13: org name with first/last name, Individual with org name, Organization with first/last name.
+
+**Names**
+- Names are exact matches unless they end in `*` after at least 2 characters (`smi*`).
+- Allowed special characters: `& ' : , / - ( ) . # " ;`. Organization name also allows `@`.
+- `use_first_name_alias` defaults to True: "Robert" also finds Rob, Bob, Bobby. False means exact first names only (Robert Smith, FL: 21 results with aliases, 19 without). The docs say it doesn't apply to wildcard searches.
+
+**Addresses**
+- Each result's `addresses` holds the primary practice location (`address_purpose` LOCATION) and the mailing address (MAILING). Every other practice location is in `practiceLocations`.
+  - The docs say the primary practice location is always first, but it isn't. NPI 1467662064 (Rita Abarbanel) lists MAILING first. **Why it matters:** the code picks addresses by `address_purpose`, never by position.
+  - Example of the matched-address problem: that same provider came back in a Tallahassee search because her **mailing** address is in Tallahassee. Her primary practice address is in Crawfordville, which is all the official site shows in its results table.
+- Without `address_purpose`, city/state/ZIP match the mailing address **or any** practice location. In one search of Tallahassee pharmacists with `SECONDARY`, all 11 results matched only on a secondary location.
+- `address_purpose` values: `LOCATION` (any practice location), `PRIMARY`, `SECONDARY`, `MAILING`.
+- A 5-digit ZIP matches ZIP+4. ZIP allows a trailing wildcard after 2 characters (`323*`).
+- City allows the same special characters as names. `APO` or `FPO` searches military addresses.
+
+**Criteria rules**
+- State, provider type and address type are not enough on their own, alone or together. At least one other field is needed.
+- Taxonomy description matches part of a description ("pharm" finds pharmacists and pharmacies).
+
+**Data**
+- Each search result is the provider's complete record: `basic`, `addresses`, `practiceLocations`, `taxonomies` (with `code`, `desc`, `state`, `license`, `primary`), `identifiers`, `other_names`, `endpoints`.
+- Individual `basic` fields include `name_prefix`, `name_suffix`, `credential`, `sex`, `sole_proprietor`, `enumeration_date`, `last_updated`, `status` ("A" for active). Organizations add `organizational_subpart` and the `authorized_official_*` fields.
+- Empty values sometimes come back as the placeholder `"--"` (e.g. `name_suffix: "--"`). Fields with no value at all are simply missing (e.g. no `certification_date`).
+- The data is refreshed daily.
+- CMS notes that having an NPI does not mean a provider is licensed or credentialed.
+
+## Steps and their security, data-integrity and failure concerns
+
+### 1. `NpiRegistry` service (`app/Services/NpiRegistry.php`)
+
+- `search(SearchCriteria $criteria, int $page = 1): array` returns `Provider[]` (50 per page).
+- No separate lookup method. **Why:** the details come from the search results already on the page, so a second API call would only use up the rate limit.
+- Base URL, timeout and page size in `config/services.php`.
+
+**Why a service class:** the Livewire component stays about the UI, and the API rules live in one place that can be tested with faked HTTP.
+
+Concerns:
+- **Only whitelisted parameters are sent:** `number`, `enumeration_type`, `taxonomy_description`, `first_name`, `use_first_name_alias`, `last_name`, `organization_name`, `address_purpose`, `city`, `state`, `postal_code`, plus `version`, `limit` and `skip`. Empty values are dropped. User input never builds the URL by hand; `Http::get()` encodes it.
+  - **Why:** nothing the user types can add or change a parameter, and every request is predictable and testable.
+- **Page bounds:** `page` is clamped to 1–24 inside the service.
+  - **Why:** `skip` can never go past 1,150, whatever the caller passes.
+- **Exact first name:** send `use_first_name_alias=False` only when the box is checked and there is a non-wildcard first name.
+  - **Why:** the docs say the alias setting doesn't apply to wildcard searches, so sending it there would only confuse the cache key.
+- **Timeouts:** 10 s timeout, retry twice on connection errors only. On failure, throw `NpiRegistryException` with a message safe to show the user, and log the details.
+  - **Why:** a slow government API mustn't hang the page, and users shouldn't see stack traces or raw API text they can't act on.
+- **API errors in a 200 response:** turn every entry in `Errors` into the exception's messages, keyed by field where the API gives one.
+  - **Why:** the API reports errors with a success status, so checking the HTTP status alone would treat errors as "no results".
+- **Rate limiting:** an HTTP 429, or a rate-limit message, becomes a friendly "The NPI Registry is busy, try again in a few minutes."
+- **Malformed responses:** a missing `results` key is treated as no results, not a crash.
+- **Caching:** cache each `(criteria, page)` response for 1 hour.
+  - **Why:** CMS limits queries per hour, and Previous, refresh, Back and expanding a provider (each of which re-renders the component) would otherwise repeat calls. The data is public and refreshed daily, so an hour-old copy is fine.
+
+### 2. `SearchCriteria` value object (`app/Data/SearchCriteria.php`)
+
+- Readonly class holding the trimmed search values.
+- `fromArray(array $input)` builds it from the form or the results URL, reading only the known field names.
+- `rules()` holds the validation rules from step 4, used by both pages.
+- `toQuery(): array` for the service, `toUrl(): array` for the results and Modify search links, `summary(): string` for the results page's summary line, and a stable `cacheKey()`.
+
+**Why:** it is the single place that decides which parameters reach the API and which fields a URL may carry, so the whitelist can be tested on its own. Sharing one set of rules means the form and a hand-edited URL are validated the same way.
+
+### 3. `Provider` value object (`app/Data/Provider.php`)
+
+- Readonly class built from one API result: `Provider::fromApi(array $result)`.
+
+**Why:** the views work with clear properties instead of digging through nested API arrays, and the odd cases in the data are handled and tested in one place.
+
+Concerns:
+- **Placeholder values:** `"--"` is treated as empty everywhere.
+  - **Why:** otherwise names would show as "Osita Abanah --".
+- **Codes to labels:** `status` "A" becomes "Active", `sex` "M"/"F" becomes "Male"/"Female", and the enumeration type becomes "Individual" or "Organization".
+- **Display name by type:** NPI-1 is "prefix first middle last suffix, credential" (the list shows it without the prefix). NPI-2 is `organization_name`. The authorized official is never shown as the provider's name, only as a labeled contact for organizations.
+  - **Why:** organization records have no first or last name, but they do carry the official's name, which is easy to mistake for the provider's.
+- **Missing fields:** every field is optional in practice. Use null-safe defaults so one odd record can't break the list.
+- **Addresses:** keep the primary practice location, mailing address and every `practiceLocations` entry, each labeled.
+- **Match note:** the list always shows the primary practice address. `matchedElsewhere(SearchCriteria $c)` returns the other address that matched the search, or null, for a note under it ("Matched on mailing address: Tallahassee, FL"):
+  - No city, state or ZIP searched: null.
+  - The primary practice address matches the city, state and ZIP searched: null.
+  - Otherwise, the first match by the chosen address type:
+    - Secondary: the first secondary location that matches.
+    - Mailing: the mailing address.
+    - Any or Any practice location: the first secondary location that matches, then (for Any only) the mailing address.
+  - **Why:** the search may have matched a secondary or mailing address. The official site always shows the primary practice address, which is correct, but then nothing in the row shows why the provider matched (a Tallahassee search shows an address in Crawfordville). Keeping the column as the primary practice address keeps its header true, and the note explains the match.
+- **Primary taxonomy:** the one with `primary: true`, falling back to the first.
+- **Formatting:** a 9-digit ZIP is shown as `32304-1669`.
+
+### 4. Search validation (`SearchCriteria::rules()`, used by both pages)
+
+**Why validate here at all:** mirroring the API's rules gives the user a clear message next to the right field, and saves a request against the hourly limit. The results page re-validates because its URL can be edited.
+
+Concerns:
+- At least one real criterion: NPI, taxonomy, first name, last name, organization name, city or ZIP. State, provider type and address type don't count.
+- **No mixing types:**
+  - Organization name can't be combined with first or last name.
+  - Provider type Individual can't be combined with organization name.
+  - Provider type Organization can't be combined with first or last name.
+  - The form hides the fields that don't apply to the chosen provider type, and the server still validates.
+  - **Why:** these combinations are API error 13. Hiding fields prevents most mistakes, and server validation catches the rest, because the browser can't be trusted.
+- **Exact first name** only applies with a first name that isn't a wildcard. It is disabled otherwise, and ignored on the server.
+  - **Why the label:** the official site's "Exact Matches only" claims to apply to every field, but the API only documents the first-name alias switch. The label says what the box really does.
+- **NPI:** exactly 10 digits.
+- **ZIP:** 5 or 9 digits, or 2+ digits followed by `*`.
+- **State:** one of the API's state codes, picked from a select.
+- **Provider type** and **address type:** picked from selects. Only the listed values are accepted.
+- **Names and city:** letters, digits, spaces and the API's allowed special characters (`@` only in organization name). An optional trailing `*` is allowed only after 2+ characters. Max length 100.
+  - **Why:** the rules are taken from the API docs, so valid searches like "O'Brien" or "Smith-Jones" aren't blocked.
+- Trim whitespace.
+- If the API still returns an error, show its messages on the results page with a Modify search link.
+
+### 5. `SearchForm` Livewire page component (`/search`)
+
+- The search fields are public properties bound to the URL with `#[Url]`.
+  - **Why:** Livewire sends its updates as POST requests (to `/livewire/update`), just like the official site. `#[Url]` keeps the typed values in the address bar, so **Modify search** can link to `/search?…criteria…` and get the form filled in, and Back from the results returns to a filled-in form.
+- `search()`: validate with `SearchCriteria::rules()`, then redirect to `/results` with `SearchCriteria::toUrl()` and page 1.
+- The form hides the fields that don't apply to the chosen provider type.
+- Search shows a loading state and is disabled while the request runs.
+
+### 6. `SearchResults` Livewire page component (`/results`)
+
+- `mount()`: build `SearchCriteria::fromArray()` from the query string and validate it. If it's invalid, render the errors and a Modify search link, and stop. No call to CMS.
+- The criteria are a `#[Locked]` public property.
+  - **Why:** the criteria only come from the URL on page load. `#[Locked]` makes Livewire reject any later request from the browser that tries to change them, so Previous and Next can only ever page through the search that's on screen.
+- `page` uses `#[Url(history: true)]` and is clamped to 1–24 on every render.
+  - **Why `history: true`:** by default `#[Url]` replaces the browser history entry, so Back would skip past every page. With `history: true`, each page change adds an entry, so Back goes to the previous page.
+  - **Why clamp on every render:** the page can come from the URL or from a tampered request, so it's never trusted.
+- `nextPage()` and `previousPage()`: change `page` by one within 1–24.
+- `render()`: fetch the current page of providers through the service (from cache when possible) and pass the rows to the view as a computed property.
+- `toggleProvider($npi)`: open or close one provider's details. Open NPIs are kept in a small public array, `$expanded`.
+
+Concerns:
+- **Small state:** providers are never stored as public properties. The public state is the criteria, the page number and the open NPIs.
+  - **Why:** see "Why Previous/Next paging" above.
+- **Next shown only when** the current page has exactly 50 rows **and** `page` is below 24.
+  - **Why:** without a total count, a full page is the only sign there may be more. On the last exact page, Next may lead to an empty page, which shows "No more results" with Previous still available.
+- **Expanded rows:**
+  - `toggleProvider()` only accepts an NPI that is on the current page. Anything else is ignored.
+    - **Why:** the NPI comes from the browser, so a tampered value must not grow the state or break the page.
+  - `$expanded` is cleared on every page change.
+    - **Why:** an open row from page 2 has no meaning on page 3, and clearing keeps the state small.
+  - Not stored in the URL.
+    - **Why:** it's a temporary view choice. Each panel links to the official provider page for anyone who needs a link to share.
+- **After a page change,** scroll to the top of the results.
+- **Loading states:** Previous and Next show a loading state (`wire:loading`) and are disabled while a request runs.
+  - **Why:** prevents double-clicks from firing duplicate requests against the rate limit.
+- **Errors:** API failures show a friendly message with Previous (when past page 1) and Modify search still available.
+- **No results:** a clear "No providers found" message with Modify search.
+
+### 7. UI
+
+- Tailwind. A responsive table, with cards on small screens.
+- Columns: NPI, Name, Type, Primary Practice Address, Phone, Primary Taxonomy.
+  - When the search matched a different address, a smaller second line in the address cell says so: "Matched on mailing address: Tallahassee, FL" or "Matched on secondary location: …".
+  - **Why:** the same columns as the official registry, which users already know. The header stays true on every row, and the note explains results the official site leaves unexplained.
+- Results page header: the search summary line, **Modify search** and **New search**.
+- Form (`/search`):
+  - Required spec fields first.
+  - Extra filters in a "More filters" section.
+    - **Why:** the spec's fields stay front and center, and the extras are there when needed.
+  - Hint text: names and ZIP accept `*` after 2 characters, and first names include nicknames unless "Exact first name" is checked.
+- Details panel (a full-width row under the provider, or the bottom of the card on phones), in the official page's order:
+  - Header: full name with prefix and suffix. Sex (individuals) or Organization Subpart (organizations).
+  - NPI, enumeration date, last updated, certification date, type, sole proprietor (individuals), status.
+  - Authorized official (organizations): name, title, phone, labeled as the organization's contact.
+  - Addresses: primary practice location, mailing, and every secondary location, each with phone, fax and a map link. The address that matched the search is marked.
+  - Taxonomies: primary yes/no, code and description, state, license number.
+  - Other names, other identifiers, and endpoints (Health Information Exchange).
+  - Empty sections are hidden.
+    - **Why:** the official page shows blank tables, which is noise.
+  - The CMS note that an NPI doesn't mean the provider is licensed or credentialed.
+    - **Why:** in healthcare, users shouldn't read a listing as proof of a license.
+  - "View on the official NPI Registry", opening `provider-view/{npi}` in a new tab.
+  - Close buttons at the top and bottom of the panel. Closing from the bottom scrolls the provider's row back into view.
+    - **Why:** a long panel pushes the rows below it down the page, and the user shouldn't lose their place.
+- Accessibility: the NPI is a button with `aria-expanded` and `aria-controls`, so screen readers announce the panel as open or closed, and it works from the keyboard.
+- Results heading: "Results 51 – 100", plus "(maximum 1,200)" on page 24.
+- All output is escaped by Blade (`{{ }}`). No `{!! !!}`.
+  - **Why:** API data is outside input too, and escaping it prevents cross-site scripting.
+
+## Testing (Pest)
+
+- `Http::preventStrayRequests()` everywhere, and `Http::fake()` with fixture JSON captured from the real API: an individual, an organization, a secondary-location match, and an error response.
+  - **Why:** tests are fast, repeatable, and don't use up the CMS rate limit. Fixtures from real responses keep the fakes honest.
+- **SearchCriteria:**
+  - `fromArray()` ignores unknown keys.
+  - Only whitelisted, non-empty params are sent.
+  - `toUrl()` round-trips through `fromArray()`.
+  - The alias flag is sent only for a non-wildcard first name with the box checked.
+  - The cache key is stable.
+- **Service:**
+  - Maps results.
+  - `skip` is `(page - 1) × 50`, and the page is clamped to 1–24.
+  - Maps one or several `Errors` to the exception.
+  - A timeout or rate limit becomes a friendly exception.
+  - Responses are cached.
+- **Provider:**
+  - Individual and organization names.
+  - Authorized official not used as the name.
+  - `"--"` placeholders treated as empty.
+  - Status, sex and type codes become labels.
+  - Match-note rules for each address type, including no note when the primary practice address matched.
+  - Addresses picked by `address_purpose` when MAILING comes first in the array.
+  - Primary taxonomy fallback.
+  - ZIP formatting.
+  - Missing fields.
+- **Validation rules** (through the search form):
+  - Empty form.
+  - Only state, provider type or address type given.
+  - Mixing individual and organization fields.
+  - Bad NPI and ZIP, including ZIP wildcards.
+  - Name wildcard and special-character rules.
+- **Search form:**
+  - A valid search redirects to `/results` with the criteria in the URL and no API call of its own.
+  - An invalid search stays on the form with the errors.
+  - `/search?…criteria…` loads the form filled in.
+  - `/` redirects to `/search`.
+- **Results page:**
+  - Shows 50 with the right "Results" heading and the search summary.
+  - A hand-edited URL with valid criteria runs that search; with invalid criteria it shows the errors and makes no API call.
+  - Unknown URL parameters are ignored.
+  - Next fetches page 2 on the first click.
+  - Previous returns to page 1 without a new API call.
+  - Next is hidden on a short page and on page 24.
+  - A tampered page number (URL or request) is clamped.
+  - A request that tries to change the locked criteria is rejected.
+  - An API error shows a friendly message with Modify search.
+  - Toggling a row opens its details without an API call, and toggling again closes them.
+  - Several rows can be open at once.
+  - An NPI that isn't on the current page is ignored.
+  - Open rows are cleared on a page change.
+  - Empty detail sections are hidden.
+- One opt-in live test (`--group=live`) that hits the real API, skipped by default.
+  - **Why:** proves the fixtures still match the real API, without running against it on every test run.
+
+## Out of scope
+
+- Authentication.
+- A database (there's nothing to store).
+- Exporting results.
+- Country search (`country_code`).
+- Searching by authorized official name (`name_purpose=AO`).
+- **Why:** none of these are in the spec, and they'd add surface area to explain and test without helping someone find a provider.
