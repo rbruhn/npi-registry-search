@@ -1,0 +1,81 @@
+# Tests and checks
+#
+# Runs on every pull request into main. The "Main Branch Protection" ruleset
+# requires the test job to pass before a pull request can be merged.
+#
+# - test:  Pest through `php artisan test` and, on pull requests, Pint on the changed files.
+#          Calls to the NPI Registry are faked in tests; the live API group is skipped by default.
+# - audit: composer audit. It reports vulnerable packages but never blocks a merge.
+
+name: Tests
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # Pint --diff compares against the base branch
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, xml, ctype, json, tokenizer, curl, dom, fileinfo, intl, pdo, pdo_sqlite, sqlite3
+          coverage: none
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction --no-scripts
+
+      - name: Prepare the application
+        run: |
+          # storage/framework isn't in git, and Blade needs its views directory.
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views bootstrap/cache
+          # phpunit.xml provides the test settings. The app key is generated for each run,
+          # so no key is committed (locally, .env provides one).
+          echo 'APP_KEY=' > .env
+          php artisan key:generate --force --ansi
+          php artisan package:discover --ansi
+
+      - name: Check code style of changed files (Pint)
+        if: github.event_name == 'pull_request'
+        run: vendor/bin/pint --test --diff=origin/${{ github.base_ref }}
+
+      - name: Run tests
+        run: php artisan test --compact
+
+  audit:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+
+      - name: Audit Composer packages
+        run: composer audit --locked
