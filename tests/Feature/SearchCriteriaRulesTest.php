@@ -144,6 +144,28 @@ it('rejects any exact first name value other than 1', function () {
         ->toHaveKey('exact_first_name');
 });
 
+// Taxonomy description has no character rule: the API documentation doesn't
+// define one, and the API checks it against the official taxonomy list
+// itself. Only the length is limited.
+
+it('leaves taxonomy description characters to the API', function (string $taxonomy) {
+    expect(errorsFor(['taxonomy_description' => $taxonomy]))->toBe([]);
+})->with([
+    'slash' => 'Clinic/Center',
+    'parentheses and slash' => 'Pharmacist Clinician (PhC)/ Clinical Pharmacy Specialist',
+    'ampersand' => 'Physical Medicine & Rehabilitation',
+    'partial word' => 'pharm',
+    'one letter' => 'p',
+    'wildcard' => 'pharm*',
+    'a character the API rejects, left for it to reject' => 'pharm=',
+    'exactly 200 characters' => str_repeat('a', 200),
+]);
+
+it('rejects a taxonomy description over 200 characters', function () {
+    expect(errorsFor(['taxonomy_description' => str_repeat('a', 201)]))
+        ->toHaveKey('taxonomy_description');
+});
+
 // The select fields are tested alongside a last name, since none of them
 // may be searched on its own.
 

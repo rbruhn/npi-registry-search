@@ -150,7 +150,8 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 **Criteria rules**
 - State, provider type and address type are not enough on their own, alone or together. At least one other field is needed.
 - The codes are case-insensitive (`fl`, `npi-1` and `primary` work). An unknown state such as `XX` returns 0 results without an error.
-- Taxonomy description matches part of a description ("pharm" finds pharmacists and pharmacies).
+- Taxonomy description matches part of a description ("pharm" finds pharmacists and pharmacies), even a single letter, with or without `*`.
+- The API matches taxonomy text against the official taxonomy list first. Text that matches no taxonomy gets the error "No taxonomy codes found with entered description" (it's a "no such specialty" answer, not a typo in our form). The same characters as in names are rejected with "Field contains special character(s)".
 
 **Data**
 - Each search result is the provider's complete record: `basic`, `addresses`, `practiceLocations`, `taxonomies` (with `code`, `desc`, `state`, `license`, `primary`), `identifiers`, `other_names`, `endpoints`.
@@ -272,6 +273,10 @@ Concerns:
   - **Why the config lists:** they're the same lists that fill the form's dropdowns, so the form and validation can't disagree.
   - **Why validate a dropdown at all:** the results URL can be edited. And for state it matters more than it looks: the API answers an unknown state like `XX` with 0 results and no error, so without our check a typo would show a misleading "No providers found".
   - "Any" in the form means the field is left out, so `ANY` as a value is rejected.
+- **Taxonomy description:** no character rule, only a length limit of 200.
+  - **Why no character rule:** the API documentation doesn't establish one, and the API already checks the value against the official taxonomy list itself, rejecting bad characters and unknown descriptions with its own errors. Any rule we wrote would be a guess that could block a real specialty.
+  - **Why a length limit:** it keeps huge values out of our URLs, logs and summary line. 200 is about double the longest real descriptions seen, so it can't plausibly block one.
+  - A test passes `pharm=`, a character the API rejects, to show the decision is deliberate.
 - **Names and city:** letters A–Z, digits, spaces and the API's allowed special characters `& ' : , / - ( ) . # " ;` (`@` too, in organization name only). An optional trailing `*` is allowed only after 2+ characters. Max length 100.
   - **Why these characters:** they're taken from the API docs, so valid searches like "O'Brien", "Smith-Jones", "CVS/pharmacy" and "Smith & Sons, LLC" aren't blocked. Blocking all symbols would block real names.
   - **Why only A–Z:** the API rejects accented letters; `fromArray()` has already converted them.
@@ -388,7 +393,7 @@ Concerns:
   - Done: hostile values rejected in all four name and city fields; real names and places accepted; NPI exactly 10 digits; ZIP shapes, including wildcards and ZIP+4 with a dash; state, provider type and address type only from the config lists (every state checked).
   - Done: at least one real field (each real field alone passes; state, provider type, address type and exact first name alone fail); mixing person and organization fields, with matching combinations accepted; exact first name only `1`, and accepted without a usable first name.
   - The "accepts both provider types" test checks the types alongside a taxonomy, not a last name, since a last name now conflicts with Organization. The rejection of that combination has its own test.
-  - Still to come: taxonomy description has no rule yet.
+  - Done: taxonomy description has only a 200-character limit; its characters are left to the API.
 - **Search form:**
   - A valid search redirects to `/results` with the criteria in the URL and no API call of its own.
   - An invalid search stays on the form with the errors.

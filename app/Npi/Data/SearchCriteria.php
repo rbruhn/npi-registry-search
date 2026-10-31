@@ -113,6 +113,10 @@ readonly class SearchCriteria
             'number' => ['regex:/\A\d{10}\z/'],
             // The same lists that fill the form's dropdowns.
             'enumeration_type' => [Rule::in(array_keys(config('npi.provider_types')))],
+            // No character rule: the API documentation doesn't define one, and
+            // the API checks the value against the official taxonomy list
+            // itself. Only the length is limited, well above real descriptions.
+            'taxonomy_description' => ['max:200'],
             // Person names and organization name can't be mixed (API error 13).
             // The error goes on the field that doesn't fit the provider type.
             'first_name' => [...self::nameRules(), 'prohibited_if:enumeration_type,NPI-2'],
