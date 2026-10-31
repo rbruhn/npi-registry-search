@@ -140,7 +140,7 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 **Addresses**
 - Each result's `addresses` holds the primary practice location (`address_purpose` LOCATION) and the mailing address (MAILING). Every other practice location is in `practiceLocations`.
-  - The docs say the primary practice location is always first, but it isn't. NPI 1467662064 (Rita Abarbanel) lists MAILING first, and it's the common case, not a rare one. Counted on Oct 30, 2026 across 884 records from five searches (up to 200 each):
+  - The API page's description of the JSON response says the first entry in the `addresses` array is always the primary practice location. In the actual JSON it usually isn't. The search results and the data are correct (every address is labeled with its `address_purpose`); only that sentence about the order is wrong. NPI 1467662064 (Rita Abarbanel) lists MAILING first, and it's the common case, not a rare one. Counted on Oct 30, 2026 across 884 records from five searches (up to 200 each):
 
     | Search | Records | MAILING first | LOCATION first |
     |---|---|---|---|
