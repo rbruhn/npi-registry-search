@@ -117,6 +117,49 @@ it('leaves exact first name out when there is no first name it can apply to', fu
     ],
 ]);
 
+it('survives a round trip through its URL values', function () {
+    // The results URL and the Modify search link carry toArray(); reading
+    // that back must give the same search.
+    $criteria = SearchCriteria::fromArray([
+        'first_name' => 'José',
+        'exact_first_name' => '1',
+        'last_name' => "O'Brien",
+        'state' => 'fl',
+        'postal_code' => '32304-1669',
+    ]);
+
+    expect(SearchCriteria::fromArray($criteria->toArray()))->toEqual($criteria);
+});
+
+it('gives the same cache key to the same search', function () {
+    $a = SearchCriteria::fromArray(['last_name' => 'smith', 'state' => 'fl']);
+    $b = SearchCriteria::fromArray(['state' => 'FL', 'last_name' => ' smith ']);
+
+    expect($a->cacheKey())->toBe($b->cacheKey());
+});
+
+it('gives a different cache key to a different search', function () {
+    $a = SearchCriteria::fromArray(['last_name' => 'smith', 'state' => 'FL']);
+    $b = SearchCriteria::fromArray(['last_name' => 'smith', 'state' => 'GA']);
+
+    expect($a->cacheKey())->not->toBe($b->cacheKey());
+});
+
+it('bases the cache key on what is sent to the API', function () {
+    // Exact first name is dropped for a wildcard, so these send the same
+    // query and should share cached results.
+    $a = SearchCriteria::fromArray(['first_name' => 'rob*']);
+    $b = SearchCriteria::fromArray(['first_name' => 'rob*', 'exact_first_name' => '1']);
+
+    expect($a->cacheKey())->toBe($b->cacheKey());
+
+    // With a plain first name it changes the query, so the key differs.
+    $c = SearchCriteria::fromArray(['first_name' => 'robert']);
+    $d = SearchCriteria::fromArray(['first_name' => 'robert', 'exact_first_name' => '1']);
+
+    expect($c->cacheKey())->not->toBe($d->cacheKey());
+});
+
 it('ignores a field given as an array instead of failing', function () {
     // A hand-edited URL such as /results?last_name[]=smith&city=Tallahassee
     $criteria = SearchCriteria::fromArray([

@@ -186,6 +186,58 @@ readonly class SearchCriteria
     }
 
     /**
+     * The search as label => value pairs for the results page, in field order.
+     * Codes are shown as their labels (FL as Florida), a ZIP+4 gets its dash
+     * back, and "(exact)" is only added when exact first name actually applies.
+     *
+     * @return array<string, string>
+     */
+    public function summary(): array
+    {
+        $labels = [
+            'number' => 'NPI',
+            'enumeration_type' => 'Provider type',
+            'taxonomy_description' => 'Taxonomy',
+            'first_name' => 'First name',
+            'last_name' => 'Last name',
+            'organization_name' => 'Organization',
+            'city' => 'City',
+            'state' => 'State',
+            'postal_code' => 'ZIP',
+            'address_purpose' => 'Address type',
+        ];
+
+        $summary = [];
+
+        foreach ($this->values as $field => $value) {
+            if (! isset($labels[$field])) {
+                continue;
+            }
+
+            $summary[$labels[$field]] = match ($field) {
+                'enumeration_type' => config('npi.provider_types')[$value] ?? $value,
+                'state' => config('npi.states')[$value] ?? $value,
+                'address_purpose' => config('npi.address_purposes')[$value] ?? $value,
+                'postal_code' => strlen($value) === 9 ? substr($value, 0, 5).'-'.substr($value, 5) : $value,
+                'first_name' => isset($this->toQuery()['use_first_name_alias']) ? $value.' (exact)' : $value,
+                default => $value,
+            };
+        }
+
+        return $summary;
+    }
+
+    /**
+     * Identifies the search for caching API results. It's built from the API
+     * query, not the raw fields, so searches that send the same request share
+     * cached results.
+     */
+    public function cacheKey(): string
+    {
+        return 'npi-search:'.sha1(json_encode($this->toQuery(), JSON_THROW_ON_ERROR));
+    }
+
+    /**
      * @return array<string, string>
      */
     public function toArray(): array

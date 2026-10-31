@@ -193,7 +193,13 @@ Concerns:
 - Readonly class holding the cleaned-up search values. Its constructor is private, so the only way to make one is `fromArray()`.
 - `fromArray(array $input)` builds it from the form or the results URL.
 - `rules()` holds the validation rules from step 4, used by both pages.
-- `toQuery(): array` for the service, `toUrl(): array` for the results and Modify search links, `summary(): string` for the results page's summary line, and a stable `cacheKey()`.
+- `toArray(): array` for the results URL and the Modify search link, `toQuery(): array` for the service, `summary(): array` for the results page's summary line, and a stable `cacheKey()`.
+  - **Why no separate `toUrl()`:** `toArray()` is already the URL form. Its values are cleaned, in a fixed order, and read back through `fromArray()` to the identical search (a test proves the round trip), so a `toUrl()` would only return the same thing.
+
+**What `summary()` shows:** label and value pairs in field order, for people to read: "Provider type: Individual" and "State: Florida" instead of the codes, a ZIP+4 with its dash back (32304-1669), and "(exact)" after the first name only when exact first name actually applies, so the summary never claims a setting that wasn't used.
+
+**What `cacheKey()` is built from:** the API query (`toQuery()`), not the raw fields.
+- **Why:** two searches that send CMS the same request should share cached results. `rob*` with and without exact first name send the same query (the setting is dropped for wildcards), so they share a key. `robert` with and without it send different queries, so they don't. Typing differences that `fromArray()` cleans up (case, spaces, order) also give the same key.
 
 **Why:** it is the single place that decides which parameters reach the API and which fields a URL may carry, so the whitelist can be tested on its own. Sharing one set of rules means the form and a hand-edited URL are validated the same way.
 
@@ -293,7 +299,7 @@ Concerns:
 
 - The search fields are public properties bound to the URL with `#[Url]`.
   - **Why:** Livewire sends its updates as POST requests (to `/livewire/update`), just like the official site. `#[Url]` keeps the typed values in the address bar, so **Modify search** can link to `/?…criteria…` and get the form filled in, and Back from the results returns to a filled-in form.
-- `search()`: validate with `SearchCriteria::rules()`, then redirect to `/results` with `SearchCriteria::toUrl()` and page 1.
+- `search()`: validate with `SearchCriteria::rules()`, then redirect to `/results` with `SearchCriteria::toArray()` and page 1.
 - The form hides the fields that don't apply to the chosen provider type.
 - Search shows a loading state and is disabled while the request runs.
 
@@ -376,10 +382,10 @@ Concerns:
 - **SearchCriteria (`toQuery()`):**
   - Fields pass through with the API's names.
   - Exact first name becomes `use_first_name_alias=False` with a plain first name, and is dropped with a wildcard first name or no first name.
-- **SearchCriteria (still to come):**
-  - `toUrl()` round-trips through `fromArray()`.
-  - `summary()` labels each field for the results page.
-  - The cache key is stable.
+- **SearchCriteria (URL, summary, cache key):**
+  - `toArray()` round-trips through `fromArray()` to the same search.
+  - `summary()` labels each field, shows codes as labels and the ZIP+4 with a dash, and adds "(exact)" only when it applies (Feature test, since the labels come from config).
+  - The same search gives the same cache key however it was typed; a different search gives a different key; searches that send the same API query share a key.
 - **Service:**
   - Maps results.
   - `skip` is `(page - 1) × 50`, and the page is clamped to 1–24.
