@@ -2,6 +2,11 @@
 
 namespace App\Npi\Data;
 
+use App\Npi\Rules\NpiNumber;
+use App\Npi\Rules\SearchText;
+use App\Npi\Rules\ZipCode;
+use Illuminate\Contracts\Validation\Validator as ValidatorContract;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -97,10 +102,15 @@ readonly class SearchCriteria
     }
 
     /**
-     * Characters the NPI Registry API allows in names and cities: letters,
-     * digits, spaces and & ' : , / - ( ) . # " ; (from the API documentation).
+     * Cleans raw input and validates it with the rules and messages below,
+     * for the search form and the results URL, so both use the same wording.
+     *
+     * @param  array<string, mixed>  $input
      */
-    private const string NAME_CHARACTERS = 'A-Za-z0-9 &\':,\/\-().#";';
+    public static function validator(array $input): ValidatorContract
+    {
+        return Validator::make(self::fromArray($input)->toArray(), self::rules(), self::messages());
+    }
 
     /**
      * Validation rules, shared by the search form and the results URL.
@@ -110,7 +120,7 @@ readonly class SearchCriteria
     public static function rules(): array
     {
         return [
-            'number' => ['regex:/\A\d{10}\z/'],
+            'number' => [new NpiNumber],
             // The same lists that fill the form's dropdowns.
             'enumeration_type' => [Rule::in(array_keys(config('npi.provider_types')))],
             // No character rule: the API documentation doesn't define one, and
@@ -119,18 +129,17 @@ readonly class SearchCriteria
             'taxonomy_description' => ['max:200'],
             // Person names and organization name can't be mixed (API error 13).
             // The error goes on the field that doesn't fit the provider type.
-            'first_name' => [...self::nameRules(), 'prohibited_if:enumeration_type,NPI-2'],
+            'first_name' => [new SearchText, 'prohibited_if:enumeration_type,NPI-2'],
             'exact_first_name' => ['in:1'],
-            'last_name' => [...self::nameRules(), 'prohibited_if:enumeration_type,NPI-2'],
+            'last_name' => [new SearchText, 'prohibited_if:enumeration_type,NPI-2'],
             'organization_name' => [
-                ...self::nameRules('@'),
+                new SearchText(allowAt: true),
                 'prohibited_if:enumeration_type,NPI-1',
                 'prohibits:first_name,last_name',
             ],
-            'city' => self::nameRules(),
+            'city' => [new SearchText],
             'state' => [Rule::in(array_keys(config('npi.states')))],
-            // 5 or 9 digits, or a trailing * wildcard after at least 2 digits.
-            'postal_code' => ['regex:/\A(?:\d{5}|\d{9}|\d{2,}\*)\z/'],
+            'postal_code' => [new ZipCode],
             'address_purpose' => [Rule::in(array_keys(config('npi.address_purposes')))],
             // The search as a whole needs at least one real field. State,
             // provider type, address type and exact first name only narrow a
@@ -140,17 +149,28 @@ readonly class SearchCriteria
     }
 
     /**
-     * Allowed characters only, with an optional trailing * wildcard after at
-     * least two characters, as the API requires. \z rather than $ so a
-     * trailing newline can't slip past the pattern.
+     * Plain wording for Laravel's built-in rules above. The rule classes in
+     * App\Npi\Rules carry their own messages.
      *
-     * @return list<string>
+     * @return array<string, string>
      */
-    private static function nameRules(string $extraCharacters = ''): array
+    public static function messages(): array
     {
-        $characters = '['.self::NAME_CHARACTERS.$extraCharacters.']';
+        $notBoth = "Search by a person's name or an organization's name, not both.";
+        $notForOrganizations = "First and last name don't apply to organizations.";
 
-        return ['max:100', 'regex:/\A(?:'.$characters.'+|'.$characters.'{2,}\*)\z/'];
+        return [
+            'search.required_without_all' => 'Enter at least one of: NPI number, taxonomy, first name, last name, organization name, city or ZIP code. State, provider type and address type only narrow a search.',
+            'taxonomy_description.max' => 'Use 200 characters or fewer.',
+            'state.in' => 'Choose a state from the list.',
+            'enumeration_type.in' => 'Choose a provider type from the list.',
+            'address_purpose.in' => 'Choose an address type from the list.',
+            'organization_name.prohibits' => $notBoth,
+            'organization_name.prohibited_if' => "Organization name doesn't apply to individuals.",
+            'first_name.prohibited_if' => $notForOrganizations,
+            'last_name.prohibited_if' => $notForOrganizations,
+            'exact_first_name.in' => 'Exact first name is either checked or not.',
+        ];
     }
 
     /**

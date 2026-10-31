@@ -3,7 +3,6 @@
 namespace App\Livewire;
 
 use App\Npi\Data\SearchCriteria;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -92,8 +91,7 @@ class SearchForm extends Component
     {
         $this->resetValidation();
 
-        $criteria = SearchCriteria::fromArray($this->fieldValues());
-        $validator = Validator::make($criteria->toArray(), SearchCriteria::rules());
+        $validator = SearchCriteria::validator($this->fieldValues());
 
         if ($validator->fails()) {
             foreach ($validator->errors()->messages() as $field => $messages) {
@@ -105,7 +103,7 @@ class SearchForm extends Component
             return;
         }
 
-        $this->redirectRoute('results', $criteria->toArray(), navigate: true);
+        $this->redirectRoute('results', SearchCriteria::fromArray($this->fieldValues())->toArray(), navigate: true);
     }
 
     /**
