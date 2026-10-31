@@ -189,12 +189,26 @@ Concerns:
 
 ### 2. `SearchCriteria` value object (`app/Npi/Data/SearchCriteria.php`)
 
-- Readonly class holding the trimmed search values.
-- `fromArray(array $input)` builds it from the form or the results URL, reading only the known field names.
+- Readonly class holding the cleaned-up search values. Its constructor is private, so the only way to make one is `fromArray()`.
+- `fromArray(array $input)` builds it from the form or the results URL.
 - `rules()` holds the validation rules from step 4, used by both pages.
 - `toQuery(): array` for the service, `toUrl(): array` for the results and Modify search links, `summary(): string` for the results page's summary line, and a stable `cacheKey()`.
 
 **Why:** it is the single place that decides which parameters reach the API and which fields a URL may carry, so the whitelist can be tested on its own. Sharing one set of rules means the form and a hand-edited URL are validated the same way.
+
+**The field list is a class constant (`SearchCriteria::FIELDS`), not configuration.**
+- **Why:** each field comes with code that must change with it: a validation rule, how it's sent to the API, its summary label, its form field and its tests. A field added only in config would arrive with none of those, and would quietly widen the whitelist of what reaches CMS. Config is for values that change without code changes (state list, provider types, address types, timeouts); the field list isn't one of them.
+- Everything else (the pages, the summary) uses `SearchCriteria::FIELDS` and `fromArray()` rather than its own copy of the field names.
+
+**What `fromArray()` does to raw input, in order:**
+1. **Reads only the known fields.** It loops over `FIELDS`, not over the input, so anything else is never looked at. `limit`, `skip` and `pretty` are real API parameters, but users must not set them; the service does.
+2. **Accepts only strings.** A query string can also produce arrays (`?last_name[]=smith`). Casting an array to a string gives the text "Array" (a search for providers named Array) or, in the running app, an error page. Non-strings are skipped.
+3. **Converts accented letters to plain ones** (Muñoz → Munoz, and a curly apostrophe ’ → '). The API rejects accented letters and stores names without them, so the official site finds nothing for Muñoz. Only non-ASCII characters are converted: converting the whole value would also silently strip control characters such as null bytes, and those must reach validation and be rejected rather than quietly cleaned.
+4. **Trims whitespace** and treats a blank value as not given.
+5. **Drops the dash from a ZIP+4** (32304-1669 → 323041669), the way people and the Postal Service write it; the API takes digits only. Only that exact shape is changed. Any other dash (323-04) is left for validation to reject, because it's a typo, not a format.
+
+The values always come back in `FIELDS` order, whatever order the input used.
+- **Why:** the same search always produces the same URL and the same cache key.
 
 ### 3. `Provider` value object (`app/Npi/Data/Provider.php`)
 
@@ -225,6 +239,16 @@ Concerns:
 
 **Why validate here at all:** mirroring the API's rules gives the user a clear message next to the right field, and saves a request against the hourly limit. The results page re-validates because its URL can be edited.
 
+**Validation always runs on the output of `fromArray()`,** never on raw input, so it sees the same converted, trimmed values that will be sent to CMS.
+
+**Whose job is hostile input?** CMS protects its own systems: it validates what it receives and rejects odd characters itself. Our job is everything the input touches on our side:
+- **Our pages.** The criteria come back onto the results page (summary line, Modify search link), and they're in a shareable URL. A link like `/results?last_name=<script>…` sent to a BetterRX user would run that script in their browser on our site (reflected XSS) if we printed it unescaped. Blade escaping is the main defense; validation is a second layer.
+- **Our request to CMS.** Values are sent as an array to `Http::get()`, which URL-encodes them, so `smith&limit=200` can't add a parameter.
+- **Our logs.** A line break in input could forge fake log entries.
+- **Our rate limit.** CMS limits queries per hour for our app; rejecting junk ourselves keeps that quota for real searches.
+
+So the rules mostly mirror CMS's own, for a better user experience, and the hostile-value tests are a cheap check that they really reject dangerous characters. They're not meant to be an exhaustive list of attacks.
+
 Concerns:
 - At least one real criterion: NPI, taxonomy, first name, last name, organization name, city or ZIP. State, provider type and address type don't count.
 - **No mixing types:**
@@ -235,13 +259,15 @@ Concerns:
   - **Why:** these combinations are API error 13. Hiding fields prevents most mistakes, and server validation catches the rest, because the browser can't be trusted.
 - **Exact first name** only applies with a first name that isn't a wildcard. It is disabled otherwise, and ignored on the server.
   - **Why the label:** the official site's "Exact Matches only" claims to apply to every field, but the API only documents the first-name alias switch. The label says what the box really does.
-- **NPI:** exactly 10 digits.
-- **ZIP:** 5 or 9 digits, or 2+ digits followed by `*`.
+- **NPI:** exactly 10 digits. No wildcard: the API only allows wildcards in names, cities and ZIP.
+- **ZIP:** 5 or 9 digits, or 2+ digits followed by `*` (the docs' example is "21*"). A ZIP+4 with a dash is accepted because `fromArray()` has already removed the dash.
 - **State:** one of the API's state codes, picked from a select.
 - **Provider type** and **address type:** picked from selects. Only the listed values are accepted.
-- **Names and city:** letters, digits, spaces and the API's allowed special characters (`@` only in organization name). An optional trailing `*` is allowed only after 2+ characters. Max length 100.
-  - **Why:** the rules are taken from the API docs, so valid searches like "O'Brien" or "Smith-Jones" aren't blocked.
-- Trim whitespace.
+- **Names and city:** letters A–Z, digits, spaces and the API's allowed special characters `& ' : , / - ( ) . # " ;` (`@` too, in organization name only). An optional trailing `*` is allowed only after 2+ characters. Max length 100.
+  - **Why these characters:** they're taken from the API docs, so valid searches like "O'Brien", "Smith-Jones", "CVS/pharmacy" and "Smith & Sons, LLC" aren't blocked. Blocking all symbols would block real names.
+  - **Why only A–Z:** the API rejects accented letters; `fromArray()` has already converted them.
+  - Rejected as a result: `< > { } $ % \ | =`, line breaks, null bytes and other control characters, and anything over 100 characters. `../../etc/passwd` is accepted as a name, since it's made of allowed characters, and that's harmless: it's only ever sent to CMS as an encoded search value, never used as a path.
+  - **How the pattern is written:** anchored with `\A` and `\z`, not `^` and `$`, because `$` also matches just before a trailing newline. The rules are arrays, not `'max:100|regex:…'` strings, because the pattern contains `|`. `max:100` is a separate rule so a long value gets a clear message.
 - If the API still returns an error, show its messages on the results page with a Modify search link.
 
 ### 5. `SearchForm` Livewire page component (`/`)
@@ -317,8 +343,17 @@ Concerns:
 
 - `Http::preventStrayRequests()` everywhere, and `Http::fake()` with fixture JSON captured from the real API: an individual, an organization, a secondary-location match, and an error response.
   - **Why:** tests are fast, repeatable, and don't use up the CMS rate limit. Fixtures from real responses keep the fakes honest.
-- **SearchCriteria:**
-  - `fromArray()` ignores unknown keys.
+- **How the tests are organized:**
+  - `tests/Unit/SearchCriteriaTest.php`: what `fromArray()` does to raw input. Plain unit tests, since `SearchCriteria` needs nothing from Laravel there.
+  - `tests/Feature/SearchCriteriaRulesTest.php`: the validation rules. Feature tests, because Laravel's validator needs the app booted. A helper, `errorsFor($input)`, runs input through `fromArray()` and then `rules()`, the same order the pages use.
+  - **Pest datasets** run one test against a list of inputs, each with a readable name ("script tag", "apostrophe"). Every rule is tested from both sides: values that must be rejected (hostile and malformed input) and real values that must be accepted (O'Brien, CVS/pharmacy, ZIP+4 with a dash), so the rules can't drift too loose or too strict.
+- **SearchCriteria (`fromArray()`):**
+  - Ignores unknown keys, including `limit`, `skip` and `pretty`.
+  - Trims, and ignores blank values.
+  - Ignores a field given as an array.
+  - Converts accented letters; keeps a straight apostrophe and straightens a curly one.
+  - Drops the dash from a ZIP+4 only; a dash anywhere else is left for validation.
+- **SearchCriteria (still to come):**
   - Only whitelisted, non-empty params are sent.
   - `toUrl()` round-trips through `fromArray()`.
   - The alias flag is sent only for a non-wildcard first name with the box checked.
@@ -339,12 +374,9 @@ Concerns:
   - Primary taxonomy fallback.
   - ZIP formatting.
   - Missing fields.
-- **Validation rules** (through the search form):
-  - Empty form.
-  - Only state, provider type or address type given.
-  - Mixing individual and organization fields.
-  - Bad NPI and ZIP, including ZIP wildcards.
-  - Name wildcard and special-character rules.
+- **Validation rules:**
+  - Done: hostile values rejected in all four name and city fields; real names and places accepted; NPI exactly 10 digits; ZIP shapes, including wildcards and ZIP+4 with a dash.
+  - Still to come: state, provider type and address type values; at least one real criterion; state, provider type or address type alone; mixing individual and organization fields; exact first name.
 - **Search form:**
   - A valid search redirects to `/results` with the criteria in the URL and no API call of its own.
   - An invalid search stays on the form with the errors.
