@@ -41,3 +41,8 @@ it('labels the organization name and leaves out exact when it does not apply', f
     expect(SearchCriteria::fromArray(['first_name' => 'rob*', 'exact_first_name' => '1'])->summary())
         ->toBe(['First name' => 'rob*']);
 });
+
+it('leaves results per page out of the summary', function () {
+    expect(SearchCriteria::fromArray(['last_name' => 'smith', 'per_page' => '100'])->summary())
+        ->toBe(['Last name' => 'smith']);
+});

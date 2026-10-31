@@ -77,3 +77,23 @@ it('turns the unknown-specialty error into the plain message', function () {
         expect($exception->errors)->toBe(['taxonomy_description' => ['No specialty matches that description.']]);
     }
 });
+
+it('reaches results past row 1,000 without repeating a page', function () {
+    // City: Orange had well over 1,200 results on Oct 31, 2026. CMS never skips
+    // more than 1,000 rows (PLAN.md, A1), so page 22 must come from rows 1,001 on.
+    $registry = app(NpiRegistry::class);
+    $orange = SearchCriteria::fromArray(['city' => 'Orange']);
+    $npis = fn (int $page): array => array_map(fn (Provider $provider): string => $provider->npi, $registry->search($orange, $page));
+
+    $page21 = $npis(21);
+    $page22 = $npis(22);
+    $rowsFrom1001 = array_column(Http::get('https://npiregistry.cms.hhs.gov/api/', [
+        'version' => '2.1', 'city' => 'Orange', 'skip' => 1000, 'limit' => 100,
+    ])->json('results'), 'number');
+
+    expect($page21)->toHaveCount(50)
+        ->and($page22)->toHaveCount(50)
+        ->and(array_intersect($page21, $page22))->toBe([])
+        ->and($page21)->toBe(array_slice($rowsFrom1001, 0, 50))
+        ->and($page22)->toBe(array_slice($rowsFrom1001, 50, 50));
+});

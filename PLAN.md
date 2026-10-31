@@ -6,13 +6,13 @@ Problems found while building the app, in three groups: how the NPI Registry API
 
 ### In the NPI Registry API
 
-Each entry says what the API does, what a user would see if the app didn't account for it, and what the app does. **Handled** means the app was built around it from the start: nothing was broken. **Open** means the app shows wrong results today.
+Each entry says what the API does, what a user would see if the app didn't account for it, and what the app does. **Handled** means the app was built around it from the start: nothing was broken. **Fixed** means the app showed wrong results until the fix.
 
-**A1. Results past row 1,050 are missing; pages 22–24 repeat page 21. Open.**
+**A1. Results past row 1,050 were missing; pages 22–24 repeated page 21. Fixed (Oct 31, 2026).**
 
 *How the API pages.* Each request says how many rows to leave out from the start (`skip`) and how many to return after that (`limit`). To show 50 rows per page, each page skips every row on the pages before it: page 1 skips 0, page 2 skips 50, page 21 skips 1,000, page 22 skips 1,050.
 
-*What the API does.* It never skips more than 1,000 rows. Ask it to skip 1,050, 1,100, 1,150 or even 5,000, and it quietly skips 1,000 instead, with no error. So pages 22, 23 and 24 each come back with rows 1,001–1,050 (page 21's rows), while the app labels them 1,051–1,200. The last 150 results of a large search can never be seen. Found Oct 31, 2026, with City: Orange.
+*What the API does.* It never skips more than 1,000 rows. Ask it to skip 1,050, 1,100, 1,150 or even 5,000, and it quietly skips 1,000 instead, with no error. So, before the fix, pages 22, 23 and 24 each came back with rows 1,001–1,050 (page 21's rows), while the app labeled them 1,051–1,200, and the last 150 results of a large search could never be seen. Found Oct 31, 2026, with City: Orange.
 
 *Which page sizes it affects.* Every size under 200. The API returns at most 200 rows per request and skips at most 1,000, so rows 1,001–1,200 can only come from one request: skip 1,000, limit 200. With a page size under 200, those rows span more than one page, and every page after the first of them has to skip past 1,000. Checked live for 50, 100 and 150:
 
@@ -25,7 +25,7 @@ Each entry says what the API does, what a user would see if the app didn't accou
 
 *Why the official site doesn't show it.* It doesn't use this API. It calls its own internal endpoint, which goes up to 2,100 results (S7).
 
-*The fix (planned).* The API won't start later than row 1,001, but from there it will return up to 200 rows. So a page that starts after row 1,001 asks for everything from row 1,001 to the end of that page, then drops the rows in front of its own.
+*The fix.* The API won't start later than row 1,001, but from there it will return up to 200 rows. So a page that starts after row 1,001 asks for everything from row 1,001 to the end of that page, then drops the rows in front of its own.
 
 Worked example, 50 per page, page 22 (rows 1,051–1,100):
 
@@ -117,7 +117,7 @@ The caps themselves make sense: deep paging is slow for a database, and CMS publ
 - **Users would see:** names like "JOHN SAMPLE --", or an error page when a record lacks a field.
 - **The app:** treats `"--"` as empty and never assumes a field is there.
 
-**A10. `identifiers` was empty in every record checked. Handled: shown only when present (planned, not built yet).**
+**A10. `identifiers` was empty in every record checked. Handled: shown only when present.**
 - **The API:** the API page documents up to 50 "Other Identifiers" per provider, such as a Medicaid number, each with the number (`identifier`), a type code (`code`) and its description (`desc`), a `state` and an `issuer`. But in about 5,600 records from 30 searches (Oct 30–31, 2026), not one had any. The searches covered individuals and organizations in at least 18 states and Puerto Rico; hospitals, suppliers, ambulance services, labs, pharmacies and nursing; and 1,265 providers enumerated in the 2000s, the ones most likely to carry old identifiers. That's strong evidence CMS no longer publishes them, but it's a sample: it can't prove no record has any.
 - **Users would see:** an empty "Other Identifiers" table on every provider, as the official provider page shows. Or, if the app left the section out entirely, nothing at all for the rare record that does have them.
 - **The app:** shows an "Other identifiers" table only when a record has at least one, built from the documented fields, and hides it otherwise like every other empty section. Its tests use hand-made records, since no real example exists to copy.
@@ -166,10 +166,10 @@ The caps themselves make sense: deep paging is slow for a database, and CMS publ
 
 ### Bugs caught during development
 
-**B1. Pages 22–24 repeated page 21. Open.**
+**B1. Pages 22–24 repeated page 21. Fixed.**
 - **What happened:** the app asked the API to skip 1,050, 1,100 and 1,150 rows, assuming it would. The API skips at most 1,000 (A1).
 - **How it was caught:** checking the live API's limits on Oct 31, 2026, then confirmed in the browser with City: Orange. The tests missed it because the fake CMS in the tests returns the same rows whatever `skip` it's sent.
-- **The fix:** see A1.
+- **The fix:** see A1. The tests now use a fake CMS that caps `skip` and `limit` like the real one (`fakeCmsWithRows()` in `tests/Pest.php`), so a page that asks for the wrong rows gets the wrong rows.
 
 **B2. Converting accents also deleted null bytes. Fixed.**
 - **What happened:** the first version ran Laravel's `Str::ascii()` on the whole value. Besides turning Muñoz into Munoz, it silently deleted control characters such as null bytes, so attack input was cleaned up and searched instead of rejected.
@@ -195,10 +195,11 @@ Laravel 13, Livewire 4, Tailwind 4, Pest 5. A search page (`/`) and a results pa
      - **Exact first name** (A12): first names include nicknames by default ("Robert" also finds Bob), which looks like a bug to a user who doesn't know.
      - **Address type** (A11): city, state and ZIP match mailing and secondary addresses by default, which explains results that seem to be in the wrong city.
      - **Provider type:** city and taxonomy searches return people and organizations mixed together. This lets the user keep only organizations (e.g. pharmacies) or only individuals (e.g. pharmacists). Example: Tallahassee + "pharm" returned 70 organizations and 28 individuals.
+   - **Results per page:** 50 (the default), 100, 150 or 200, chosen on the form next to Search. See "Why the page size is chosen on the form". 
 2. Livewire validates the form on the server. If it's valid, the browser goes to `/results?…criteria…`, for example `/results?last_name=smith&city=quincy&state=FL`. The form is no longer on screen.
 3. The results page reads the criteria from the URL, validates them again, and calls `NpiRegistry::search()`. The service sends one GET to `https://npiregistry.cms.hhs.gov/api/?version=2.1` with only whitelisted parameters, `limit=50` and `skip=(page - 1) × 50`. Past row 1,000 that formula breaks, because CMS caps `skip` at 1,000 (A1); see "Paging past row 1,000" in step 1.
 4. Each result is mapped to a `Provider` object (NPI, type, display name, primary taxonomy, all addresses, phone).
-5. The results page shows a one-line summary of the search ("Last name: smith · City: Quincy · State: FL") with **Modify search** (back to the form, filled in) and **New search** (an empty form). Below that, 50 rows with a "Results 51 – 100" heading and **Previous** / **Next** buttons. Next appears only when the current page came back full (50 rows) and the page is below 24. Page 24 holds results 1,151–1,200, the API's maximum (A16). Until A1 is fixed, pages 22–24 repeat page 21 (B1).
+5. The results page shows a one-line summary of the search ("Last name: smith · City: Quincy · State: FL") with **Modify search** (back to the form, filled in) and **New search** (an empty form). Below that, a page of results (50 by default) with a "Results 51 – 100" heading and **Previous** / **Next** buttons. Next appears only when the current page came back full and it isn't the last page. The last page holds results up to 1,200, the API's maximum (A16): page 24 at 50 per page.
 6. Clicking a provider's NPI expands a full-width details panel directly under that row, laid out like the official provider page, with a link to the official `provider-view/{npi}` page. Clicking again, or a Close button, collapses it, and the user is still in the same place in the results. Several rows can be open at once.
 7. The criteria and page number are kept in the results URL (`/results?last_name=smith&city=quincy&state=FL&page=3`).
    - **Why:** refresh, the browser back button and a shared link all bring back the same page of the same search.
@@ -235,7 +236,7 @@ Changing a value in the address bar and pressing Enter is a full page load, the 
 
 - Only the known search fields are read. Any other parameter is ignored.
 - The criteria are validated with the same rules as the form.
-  - **Valid:** run that search (from cache, or one call to CMS) and show the page from the URL, clamped to 1–24. If the page is past the end, show "No more results" with a link to page 1.
+  - **Valid:** run that search (from cache, or one call to CMS) and show the page from the URL, clamped to 1 through the last page for the page size (24 at 50 per page). If the page is past the end, show "No more results" with a link to page 1.
   - **Invalid:** show the validation errors with a **Modify search** link that opens the form filled in with those values. No call to CMS.
 - If someone changes the city but leaves `page=3`, they get page 3 of the new search. The "Results 101 – 150" heading makes that clear, and it's what the URL asked for.
 
@@ -248,6 +249,18 @@ The spec allows either. The first plan was Load more (append the next 50 rows), 
 - **Shareable and refresh-safe:** a page number in the URL can be bookmarked and restored, while an appended list can't.
 - **Small pages:** only 50 rows are ever on screen, so the page stays fast on any device.
 - **Why not numbered pages ("3 of 17")?** The API doesn't return a total count (A6). `result_count` is only the number of rows on the current page. Finding the total would mean fetching all six API pages for every search, which would waste the hourly rate limit.
+
+### Why the page size is chosen on the form
+
+The spec asks for "50 results or less" by default, so 50 stays the default, and the user can choose 100, 150 or 200 instead.
+
+- **On the form, not the results page.** The API never says how many results a search has (A6), so on the results page nothing would tell the user whether a bigger page would help. On the form it's chosen with the search, like Address type.
+- **Why these sizes:** 200 is the most the API returns per request. Each choice divides 1,200 evenly, so every size ends exactly at the 1,200 maximum (A16): 24 pages of 50, 12 of 100, 8 of 150, 6 of 200.
+- **It depends on the fix for A1.** Every size under 200 has pages past row 1,000 (page 22 at 50, page 12 at 100, page 8 at 150), and they're all fetched the same way: skip 1,000 and a larger limit.
+- **In the results URL as `per_page`,** and left out when it's 50, so a default search has the same URL and cache key whether or not 50 was picked. It's validated against the list like State; any other value is an error, not a guess.
+- **Not sent to CMS.** It isn't an API parameter; the service turns it into `limit` and `skip`.
+- **Its own cache entries.** Page 1 at 100 per page holds different rows than page 1 at 50, so the page size is part of the cache key.
+- **Changing it is a new search** from the form, starting on page 1: "page 3" means different rows at a different size.
 
 ### Why expandable rows for provider details
 
@@ -375,10 +388,11 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 ### 1. `NpiRegistry` service (`app/Npi/NpiRegistry.php`)
 
-- `search(SearchCriteria $criteria, int $page = 1): array` returns `Provider[]` (50 per page).
+- `search(SearchCriteria $criteria, int $page = 1): array` returns `Provider[]`, as many as the search's page size (`SearchCriteria::perPage()`, 50 by default).
 - No separate lookup method. **Why:** the details come from the search results already on the page, so a second API call would only use up the rate limit.
 - The API's base URL and version are in `config/services.php` (`services.npi_registry`); the URL can be overridden with `NPI_REGISTRY_URL`.
-- The page size (`PER_PAGE = 50`) and the last page (`MAX_PAGE = 24`) are constants on `NpiRegistry`. **Why not config:** they're tied to the paging math and the API's 1,200-result limit, not to an environment.
+- The page size comes from the search (`SearchCriteria::perPage()`). The API's limits are constants on `NpiRegistry` (`MAX_SKIP = 1000`, `MAX_RESULTS = 1200`), and `NpiRegistry::lastPage($perPage)` is 1,200 ÷ the page size. **Why not config:** they're the API's limits and the paging math built on them, not settings that change between environments.
+  - Until the page-size choice, the page size and last page were the constants `PER_PAGE = 50` and `MAX_PAGE = 24`.
 - It sends a GET with `version`, `SearchCriteria::toQuery()`, `limit` and `skip`, as a query array the HTTP client URL-encodes, and turns each result into a `Provider`, in the order CMS sent them.
 
 **Why a service class:** the Livewire component stays about the UI, and the API rules live in one place that can be tested with faked HTTP.
@@ -386,10 +400,10 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 Concerns:
 - **Only whitelisted parameters are sent:** `number`, `enumeration_type`, `taxonomy_description`, `first_name`, `use_first_name_alias`, `last_name`, `organization_name`, `address_purpose`, `city`, `state`, `postal_code`, plus `version`, `limit` and `skip`. Empty values are dropped. User input never builds the URL by hand; `Http::get()` encodes it.
   - **Why:** nothing the user types can add or change a parameter, and every request is predictable and testable.
-- **Page bounds:** `page` is clamped to 1–24 inside the service.
+- **Page bounds:** `page` is clamped to 1 through the last page inside the service (24 at 50 per page; 12, 8 and 6 at 100, 150 and 200).
   - **Why:** the API can't return more than 1,200 rows (A16), so no caller can ask for a page past the end.
   - **This note used to say "`skip` can never go past 1,150", as if that were safe.** It wasn't: CMS treats any `skip` over 1,000 as 1,000 (A1), so pages 22–24 showed page 21's rows (B1). See "Paging past row 1,000" below.
-- **Paging past row 1,000** (A1, B1). **Status: planned, not built yet.**
+- **Paging past row 1,000** (A1, B1). **Built Oct 31, 2026.**
   - **What went wrong:** see A1 for what the API does, which page sizes it affects and why. In short, page 22 sent `skip=1050&limit=50`, CMS answered with page 21's rows, and the page showed them under "Results 1,051 – 1,100".
   - **Why the tests missed it:** every fake CMS response in the tests is the same fixture, whatever `skip` the request sends. The tests checked that page 22 *sent* skip 1,050, which it did; nothing checked which rows came *back*, because the fake can't behave like the real cap.
   - **The fix:** work out the row the page starts at, send a `skip` of at most 1,000, raise `limit` by the difference, and keep only the page's rows from the response:
@@ -406,7 +420,10 @@ Concerns:
   - **Why this works:** checked against the live API (see API facts, Paging): the order is the same whatever the `limit`, the first 50 rows of skip 1,000 / limit 200 are exactly page 21, and pages 20–24 built this way gave 250 distinct rows.
   - **Cost:** pages 22–24 download 100, 150 and 200 rows to show 50. Still one request per page, and the cache still holds only the page's 50 rows.
   - **Why not the official site's endpoint** (S7), which goes to 2,100: it's internal and undocumented. The public API is the one CMS publishes for other apps, and the spec's 1,200 matches it.
-  - **Tests to write first:** a fake CMS that answers by the `skip` and `limit` it receives and caps `skip` at 1,000 like the real one; page 22 sends skip 1,000 / limit 100 and shows rows 51–100 of the response; page 24 sends limit 200 and shows the last 50; pages up to 21 send exactly what they send today. A live test that page 22 continues from page 21 without repeating it.
+  - **In the code** (`NpiRegistry::search()`): `rowsBefore = (page − 1) × page size`, `skip = min(rowsBefore, 1000)`, `rowsToDrop = rowsBefore − skip`, `limit = page size + rowsToDrop`, then `array_slice` keeps the page's rows. The same calculation works at every page size.
+  - **Tests** (`tests/Feature/NpiRegistryPagingTest.php`), with a fake CMS that answers by the `skip` and `limit` it receives and caps them like the real one: the requests and rows for every page past row 1,000 at 50, 100, 150 and 200 per page; all 1,200 results once and in order at each size, never sending `skip` over 1,000 or `limit` over 200; clamping to the last page for each size; a short last page and a page past the end. The results page shows "Results 1,051 – 1,100" with the right rows on page 22. A live test checks that page 22 continues from page 21 without repeating it, against the real API's rows from 1,001 on.
+  - **Four existing tests changed with the fix** (approved): two in `NpiRegistryTest` and one in `SearchResultsTest` expected page 24 to send `skip=1150`; they now expect skip 1,000 with limit 200. One in `SearchResultsTest` relied on a fake that ignored `skip`; it now uses the capping fake.
+  - **Checked in the browser** against the real API (City: Orange, Oct 31, 2026): at 50 per page, pages 21, 22 and 24 show their own rows with no overlap; at 150 per page, page 7 shows "Results 901 – 1,050" and page 8 "Results 1,051 – 1,200" with no Next, and page 8 includes page 22's rows from 50 per page.
 - **Exact first name** is translated by `SearchCriteria::toQuery()`, not here (see step 2). The service sends whatever `toQuery()` returns, plus `version`, `limit` and `skip`.
 - **Every failure becomes an `NpiRegistryException`** with a message that's safe to show the user and, for problems with the search, the errors per field. The details go to the log.
   - **Why:** users shouldn't see stack traces or raw API text they can't act on, and someone looking into a problem needs the details.
@@ -422,7 +439,7 @@ Concerns:
   - Error 14 ("No taxonomy codes found") becomes "No specialty matches that description." It's the one the app's validation can't catch first, since the API checks the text against the official taxonomy list.
   - An error on a parameter the user doesn't control (`version`, or anything else not in `SearchCriteria::FIELDS`) is a bug in the app: the user gets "Something went wrong searching the NPI Registry. Please try again later." and the details are logged as an error.
 - **Malformed responses:** a missing `results` key is treated as no results, not a crash.
-- **Caching:** each search and page is cached for 1 hour (`services.npi_registry.cache_seconds`), keyed by `SearchCriteria::cacheKey()` plus the page number (after clamping, so page 99 and page 24 share an entry).
+- **Caching:** each search and page is cached for 1 hour (`services.npi_registry.cache_seconds`), keyed by `SearchCriteria::cacheKey()` plus the page number (after clamping, so page 99 and page 24 share an entry). With the page-size choice, the page size is part of the key too.
   - **What's cached is CMS's raw `results` list, not `Provider` objects.** `Provider`s are rebuilt from it on every request. **Why:** a change to `Provider` takes effect at once instead of an hour-old cached object being shown, and plain arrays can't break when a class changes.
   - **The cache is kept in files** (`CACHE_STORE=file`), and so are sessions. **Why:** with nothing else to store, the app needs no database or Redis to run, so setting it up is clone, `composer setup`, `php artisan serve`. A busier deployment could switch to Redis by changing `.env`, without a code change.
   - **Failures are never cached.** No response, busy, server errors and API errors about the search all throw before anything is stored, so the next attempt asks CMS again. **Why:** a brief outage mustn't stick for an hour.
@@ -457,6 +474,8 @@ Concerns:
 
 The values always come back in `FIELDS` order, whatever order the input used.
 - **Why:** the same search always produces the same URL and the same cache key.
+
+**`per_page` is in `FIELDS` but isn't part of the search.** Being in `FIELDS` means it's read from the URL, cleaned and validated like the rest, and nothing else can sneak in. But `toQuery()` leaves it out, `summary()` doesn't show it, `fromArray()` drops the default 50, and it doesn't count as something to search by.
 
 **What `toQuery()` sends to the API:** the user's part of the request; the service adds `version`, `limit` and `skip`.
 - Every field passes through unchanged, since the app's field names are the API's parameter names.
@@ -499,7 +518,7 @@ Concerns:
 - **Taxonomies:** all of them, in the order CMS gives them, each with code, description, state, license and whether it's primary, like the official page's table.
   - **Primary taxonomy** (for the results table, A4): the one flagged `primary: true`, which isn't always first; if none is flagged, the first.
 - **Other names:** an organization's "Doing Business As" and "Other Name" entries, and an individual's former names built like their full name ("Mrs. MARY FORMER OLDNAME, R.PH.").
-- **Other identifiers** (A10), each a small readonly `Identifier` (`app/Npi/Data/Identifier.php`). **Status: planned, not built yet.**
+- **Other identifiers** (A10), each a small readonly `Identifier` (`app/Npi/Data/Identifier.php`). Built Oct 31, 2026.
   - **What they are:** numbers that let insurers match the NPI to the provider's older IDs, such as a Medicaid number (the API page: "Used to match NPIs to insurers").
   - **Fields, from the API page:** `identifier` (the number), `code` (its type) and `desc` (the type in words, derived from the code), `state`, and `issuer`. Valid issuers are Medicaid and Other; for Other, `issuer` names the actual issuer.
   - **Shown as Issuer, State and Number,** like the official page. The issuer is the named `issuer` when there is one, otherwise `desc`, otherwise the code as CMS sent it.
@@ -589,23 +608,24 @@ Concerns:
   - **Why:** otherwise a hidden value would still be sent and fail validation on a field the user can't see.
 - **More filters opens by itself** when provider type, organization name or address type has a value, so after Modify search no value is hidden in a closed section.
 - Search shows a loading state and is disabled while the request runs.
+- **Results per page:** a select next to Clear and Search, 50 by default, filled in from the URL like the other fields. See "Why the page size is chosen on the form".
 
 ### 6. `SearchResults` Livewire page component (`/results`)
 
 - `mount()`: validates the query string with `SearchCriteria::validator()` (the same rules and wording as the form) and keeps the cleaned criteria. If it's invalid, the page shows the errors and a Modify search link, and never calls CMS. Values that aren't search fields (`limit`, `skip`) are ignored.
 - The criteria are a `#[Locked]` public property.
   - **Why:** the criteria only come from the URL on page load. `#[Locked]` makes Livewire reject any later request from the browser that tries to change them, so Previous and Next can only ever page through the search that's on screen.
-- `page` uses `#[Url(history: true)]` and is clamped to 1–24 on every render.
+- `page` uses `#[Url(history: true)]` and is clamped to 1 through the last page for the page size on every render.
   - **Why `history: true`:** by default `#[Url]` replaces the browser history entry, so Back would skip past every page. With `history: true`, each page change adds an entry, so Back goes to the previous page.
   - **Why clamp on every render:** the page can come from the URL or from a tampered request, so it's never trusted.
-- `nextPage()` and `previousPage()`: change `page` by one within 1–24.
+- `nextPage()` and `previousPage()`: change `page` by one, within the same bounds.
 - `render()`: fetches the current page through `NpiRegistry` (from its cache when possible) and passes the providers to the view. They're loaded into a private property, once per request, so they're never sent to the browser.
 - `toggleProvider($npi)`: open or close one provider's details. Open NPIs are kept in a small public array, `$expanded`.
 
 Concerns:
 - **Small state:** providers are never stored as public properties. The public state is the criteria, the page number and the open NPIs.
   - **Why:** see "Why Previous/Next paging" above.
-- **Next shown only when** the current page has exactly 50 rows **and** `page` is below 24.
+- **Next shown only when** the current page is full (as many rows as the page size) **and** `page` is below the last page.
   - **Why:** without a total count (A6), a full page is the only sign there may be more. On the last exact page, Next may lead to an empty page, which shows "No more results" with Previous still available.
 - **Expanded rows:**
   - `toggleProvider()` only accepts an NPI that is on the current page. Anything else is ignored.
@@ -634,6 +654,7 @@ Concerns:
   - Required spec fields first.
   - Extra filters in a "More filters" section.
     - **Why:** the spec's fields stay front and center, and the extras are there when needed.
+  - Results per page beside the Clear and Search buttons.
   - Hint text: names and ZIP accept `*` after 2 characters, and first names include nicknames unless "Exact first name" is checked.
 - Details panel (a full-width row under the provider, or the bottom of the card on phones), in the official page's order:
   - Header: full name with prefix and suffix. Sex (individuals) or Organization Subpart (organizations).
@@ -650,7 +671,7 @@ Concerns:
   - Close buttons at the top and bottom of the panel. Closing from the bottom scrolls the provider's row back into view.
     - **Why:** a long panel pushes the rows below it down the page, and the user shouldn't lose their place.
 - Accessibility: the NPI is a button with `aria-expanded` and `aria-controls`, so screen readers announce the panel as open or closed, and it works from the keyboard.
-- Results heading: "Results 51 – 100", plus "(maximum 1,200)" on page 24 (A16). Until A1 is fixed, that heading is wrong on pages 22–24 (B1).
+- Results heading: "Results 51 – 100", plus "(maximum 1,200)" on the last page (A16).
 - All output is escaped by Blade (`{{ }}`). No `{!! !!}`.
   - **Why:** API data is outside input too, and escaping it prevents cross-site scripting.
 
@@ -719,8 +740,15 @@ Concerns:
     - The cache key without its `:page:` separator, or with its parts swapped (3): every page still gets its own key. Removing the page number itself does fail the cache tests (checked by hand).
     - A default page of 0 instead of 1: the next line clamps it back to 1.
     - The retry pause of 199 or 201 ms instead of 200 (2): only the wait changes, and tests fake the sleep.
+- **Mutation testing after the paging fix and the page-size choice** (Oct 31, 2026): 678 caught. One real gap, now covered: the form's page-size options could lose their values (0–3 instead of 50–200) without a test failing; a test now checks each option's value. Accepted survivors, none of which changes what a user sees or what CMS is sent:
+  - The cache key's `:per-page:` and `:page:` separators removed or its parts reordered (6): with page sizes of 50, 100, 150 and 200, every page still gets its own key.
+  - `continue` changed to `break` where `per_page` is skipped (2): it's the last field in `FIELDS`, so both stop in the same place.
+  - The page-size rule given numbers instead of text: Laravel's `in` rule compares as text, so `'100'` still matches.
+  - `array_values` removed before `array_slice`: `array_slice` numbers the rows from 0 anyway.
+  - The `(string)` cast on the form's default page size: PHP turns 50 into `"50"` for the string property anyway.
+  - The new constants (`PER_PAGE_OPTIONS`, `DEFAULT_PER_PAGE`, `MAX_SKIP`, `MAX_RESULTS`) show as "uncovered" for the same class-loading reason as `FIELDS`; changing any of them breaks the paging or validation tests.
 - **Service** (`tests/Feature/NpiRegistryTest.php`):
-  - Done: exactly `version`, the search fields, `limit=50` and `skip` are sent, and nothing else; `skip` is `(page - 1) × 50` (wrong past page 21, B1); the page is clamped to 1–24 (0, negative, 25 and 1000); exact first name goes out as `use_first_name_alias=False`; results become `Provider` objects in CMS's order; only GET requests.
+  - Done: exactly `version`, the search fields, `limit=50` and `skip` are sent, and nothing else; `skip` is `(page - 1) × 50` up to page 21; the page is clamped to 1–24 (0, negative, 25 and 1000, which sends page 24's skip 1,000 and limit 200); the limit and skip follow the chosen page size, and `per_page` is never sent; exact first name goes out as `use_first_name_alias=False`; results become `Provider` objects in CMS's order; only GET requests.
   - Errors (`tests/Feature/NpiRegistryErrorsTest.php`). Done: several API errors on their fields; `generic` under `search`; error 14's plain message; an error on `version` as the app's problem, logged with CMS's errors; no response twice then results (3 requests); no response three times, logged with the query and the error; busy (429) and server error (500) not retried, logged with the query (and the status and body for a server error); no `results` key; non-object entries in `results` skipped.
   - No page given means the first page (`tests/Feature/NpiRegistryTest.php`).
   - Caching (`tests/Feature/NpiRegistryCacheTest.php`). Done: the same search and page from the cache; the same search typed differently shares it; a clamped page shares it; a different page or search asks CMS again; kept 59 minutes, gone after 61; a server error and an API error are not cached.
@@ -733,8 +761,8 @@ Concerns:
   - Match note (`tests/Unit/ProviderMatchNoteTest.php`). Done: mailing match, no note when the primary matched or no address was searched, secondary preferred over mailing, each address type, city case and wildcard, ZIP by first digits, and every field on the same address.
   - Addresses picked by `address_purpose`. Done: mailing listed first, practice listed first, secondary only from `practiceLocations`, none when the list is empty, and a record with no addresses at all.
   - Lists (`tests/Unit/ProviderListsTest.php`, using the hand-made fake `sample-hospice-with-lists.json` with real field names). Done: primary taxonomy by its flag when listed second, all taxonomies in CMS order, fallback to the first, none at all; organization other names and an individual's former name; a full endpoint and a sparse one with missing and empty fields; no other names or endpoints.
-  - Other identifiers (A10), planned: a Medicaid number and an Other with its named issuer, in CMS's order; the fallbacks for the issuer; entries without a number, non-object entries and `"--"` skipped; none at all. Hand-made records written in the test, with field names from the API page, since no real record has any.
-  - Details panel, planned (`tests/Feature/SearchResultsTest.php`): an expanded provider with identifiers shows the "Other identifiers" table with its values; one without them doesn't show the heading.
+  - Other identifiers (A10). Done: a Medicaid number and an Other with its named issuer, in CMS's order; the fallbacks for the issuer; entries without a number, non-object entries and `"--"` skipped; none at all. Hand-made records written in the test, with field names from the API page, since no real record has any.
+  - Details panel (`tests/Feature/SearchResultsTest.php`). Done: an expanded provider with identifiers shows the "Other identifiers" table with its values; one without them doesn't show the heading.
   - Address formatting (`tests/Unit/AddressTest.php`). Done: ZIP+4 dash, the display line, phone and fax dashes, no fax, the Google Maps link, a 5-digit ZIP, and a foreign address.
   - Missing fields.
 - **Validation rules:**
@@ -762,8 +790,8 @@ Concerns:
 - **Live tests** (`tests/Feature/LiveNpiRegistryTest.php`, the `live` group): the only tests that call the real API. `phpunit.xml` excludes the group, so normal runs and CI never call CMS; run them on purpose with `php artisan test --group=live`.
   - They check the **shape** the fixtures copy: every record has the expected fields, a 10-digit NPI starting with 1 or 2, a type of NPI-1 or NPI-2, exactly one LOCATION and one MAILING address, and a true/false `primary` on every taxonomy; a rejected search comes back as HTTP 200 with an `Errors` list (`field` and `number`); a search runs end to end through `NpiRegistry`; and the unknown-specialty error becomes the plain message.
   - They assert no names or other personal values and store nothing, so real data never lands in the repo.
-  - **Not yet covered:** what CMS does with a `skip` over 1,000 (A1). To be added with the fix.
-  - **Why:** the fixtures are fake people with a real structure. If CMS changes that structure, these fail, instead of the fixtures quietly drifting from reality. Passed on Oct 31, 2026 (4 tests, 718 checks).
+  - Pages past row 1,000 (A1): page 22 of City: Orange continues from page 21 without repeating it, and matches the real API's rows from 1,001 on.
+  - **Why:** the fixtures are fake people with a real structure. If CMS changes that structure, these fail, instead of the fixtures quietly drifting from reality. Passed on Oct 31, 2026 (5 tests, 723 checks).
 
 ## Out of scope
 

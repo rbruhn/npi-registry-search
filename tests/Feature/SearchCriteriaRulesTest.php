@@ -233,3 +233,15 @@ it('accepts real names and places', function (string $field, string $value) {
     'organization wildcard' => ['organization_name', 'walgreen*'],
     'exactly 100 characters' => ['last_name', str_repeat('a', 100)],
 ]);
+
+it('accepts 50, 100, 150 or 200 results per page', function (string $perPage) {
+    expect(errorsFor(['last_name' => 'smith', 'per_page' => $perPage]))->toBe([]);
+})->with(['50', '100', '150', '200']);
+
+it('rejects any other results per page', function (string $perPage) {
+    expect(errorsFor(['last_name' => 'smith', 'per_page' => $perPage]))->toHaveKey('per_page');
+})->with(['75', '0', '250', '-50', 'abc', '100.0']);
+
+it('rejects results per page without a real field', function () {
+    expect(errorsFor(['per_page' => '100']))->toHaveKey('search');
+});

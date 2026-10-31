@@ -16,16 +16,29 @@ use Throwable;
  */
 class NpiRegistry
 {
-    public const PER_PAGE = 50;
-
     /**
-     * The API returns at most 200 per request and skips at most 1,000, so a
-     * search reaches 1,200 results at most: 24 pages of 50.
+     * The API skips at most 1,000 results and returns at most 200 per
+     * request, so a search reaches 1,200 results at most.
      */
-    public const MAX_PAGE = 24;
+    public const MAX_SKIP = 1000;
+
+    public const MAX_RESULTS = 1200;
 
     /**
-     * One page of results for a search.
+     * The last page for a page size: 24 at 50 per page, 6 at 200.
+     */
+    public static function lastPage(int $perPage): int
+    {
+        return intdiv(self::MAX_RESULTS, $perPage);
+    }
+
+    /**
+     * One page of results for a search, as many as its page size.
+     *
+     * The API quietly treats a skip over 1,000 as 1,000 (PLAN.md, A1), so a
+     * page that starts after row 1,001 skips 1,000, asks for enough rows to
+     * reach the end of the page, and keeps only its own. At 50 per page,
+     * page 22 asks for rows 1,001-1,100 and keeps 1,051-1,100.
      *
      * @return list<Provider>
      *
@@ -33,25 +46,31 @@ class NpiRegistry
      */
     public function search(SearchCriteria $criteria, int $page = 1): array
     {
-        $page = max(1, min(self::MAX_PAGE, $page));
+        $perPage = $criteria->perPage();
+        $page = max(1, min(self::lastPage($perPage), $page));
+        $rowsBefore = ($page - 1) * $perPage;
+        $skip = min($rowsBefore, self::MAX_SKIP);
+        $rowsToDrop = $rowsBefore - $skip;
 
         // CMS's raw results are cached, not Provider objects, so a change to
         // Provider takes effect at once. A failure throws inside the closure,
         // so nothing is stored and the next attempt asks CMS again.
         $results = Cache::remember(
-            $criteria->cacheKey().':page:'.$page,
+            $criteria->cacheKey().':per-page:'.$perPage.':page:'.$page,
             config('services.npi_registry.cache_seconds'),
-            function () use ($criteria, $page): array {
+            function () use ($criteria, $perPage, $skip, $rowsToDrop): array {
                 $response = $this->get([
                     'version' => config('services.npi_registry.version'),
                     ...$criteria->toQuery(),
-                    'limit' => self::PER_PAGE,
-                    'skip' => ($page - 1) * self::PER_PAGE,
+                    'limit' => $perPage + $rowsToDrop,
+                    'skip' => $skip,
                 ]);
 
                 $this->throwApiErrors($response);
 
-                return array_values(array_filter($response->json('results') ?? [], is_array(...)));
+                $rows = array_values(array_filter($response->json('results') ?? [], is_array(...)));
+
+                return array_slice($rows, $rowsToDrop, $perPage);
             },
         );
 

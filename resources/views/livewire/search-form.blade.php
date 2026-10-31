@@ -59,7 +59,11 @@
             </div>
         </details>
 
-        <div class="flex items-center justify-end gap-3">
+        <div class="flex flex-wrap items-end justify-end gap-3">
+            <div class="w-40">
+                <x-form.select name="perPage" label="Results per page" wire:model="perPage" :placeholder="null"
+                               :options="$perPageOptions" />
+            </div>
             <button type="button" wire:click="clear"
                     class="inline-flex items-center rounded-md border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2 disabled:opacity-60"
                     wire:loading.attr="disabled">

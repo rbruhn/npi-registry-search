@@ -32,6 +32,7 @@ class SearchForm extends Component
         'state' => 'state',
         'postal_code' => 'postalCode',
         'address_purpose' => 'addressPurpose',
+        'per_page' => 'perPage',
     ];
 
     #[Url(as: 'number', except: '')]
@@ -68,6 +69,13 @@ class SearchForm extends Component
     public string $addressPurpose = '';
 
     /**
+     * Chosen here rather than on the results page: the API gives no total, so
+     * the results page couldn't say whether a bigger page would help.
+     */
+    #[Url(as: 'per_page', except: '50')]
+    public string $perPage = '50';
+
+    /**
      * Fills the form from the URL (Modify search, or a hand-edited link),
      * cleaned the same way as a search: unknown keys and non-text values are
      * ignored, and codes are uppercased so the dropdowns can show them.
@@ -77,9 +85,11 @@ class SearchForm extends Component
         $values = SearchCriteria::fromArray(request()->query())->toArray();
 
         foreach (self::PROPERTIES as $field => $property) {
-            $this->{$property} = $property === 'exactFirstName'
-                ? ($values[$field] ?? '') === '1'
-                : $values[$field] ?? '';
+            $this->{$property} = match ($property) {
+                'exactFirstName' => ($values[$field] ?? '') === '1',
+                'perPage' => $values[$field] ?? (string) SearchCriteria::DEFAULT_PER_PAGE,
+                default => $values[$field] ?? '',
+            };
         }
     }
 
@@ -138,7 +148,9 @@ class SearchForm extends Component
 
     public function render(): View
     {
-        return view('livewire.search-form');
+        return view('livewire.search-form', [
+            'perPageOptions' => array_combine(SearchCriteria::PER_PAGE_OPTIONS, SearchCriteria::PER_PAGE_OPTIONS),
+        ]);
     }
 
     /**
