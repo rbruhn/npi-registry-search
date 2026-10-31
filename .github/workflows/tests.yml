@@ -3,9 +3,10 @@
 # Runs on every pull request into main. The "Main Branch Protection" ruleset
 # requires the test job to pass before a pull request can be merged.
 #
-# - test:  Builds the front-end assets, then runs Pest through `php artisan test` and,
-#          on pull requests, Pint on the changed files.
-#          Calls to the NPI Registry are faked in tests; the live API group is skipped by default.
+# - test:  Builds the front-end assets and installs Chromium, then runs Pest through
+#          `php artisan test` (unit, feature and browser tests) and, on pull requests,
+#          Pint on the changed files. Calls to the NPI Registry are faked in tests; the
+#          live API group is skipped by default.
 # - audit: composer audit. It reports vulnerable packages but never blocks a merge.
 
 name: Tests
@@ -72,12 +73,26 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
 
+      - name: Install Chromium for the browser tests
+        # The Playwright version is pinned in package.json; --with-deps adds the
+        # system libraries Chromium needs on the runner.
+        run: npx playwright install --with-deps chromium
+
       - name: Check code style of changed files (Pint)
         if: github.event_name == 'pull_request'
         run: vendor/bin/pint --test --diff=origin/${{ github.base_ref }}
 
       - name: Run tests
         run: php artisan test --compact
+
+      - name: Upload browser test screenshots
+        # Pest saves a screenshot of the page when a browser test fails.
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-screenshots
+          path: tests/Browser/Screenshots
+          if-no-files-found: ignore
 
   audit:
     if: github.event_name == 'pull_request'

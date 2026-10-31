@@ -36,3 +36,7 @@ Thumbs.db
 /.ai/mcp/
 /.claude/
 /.junie/
+
+# Pest browser tests: screenshots and traces of failed runs
+/tests/Browser/Screenshots
+/tests/Browser/Traces
