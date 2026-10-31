@@ -13,7 +13,7 @@ Laravel 13, Livewire 4, Tailwind 4, Pest 5. Every call to the NPI Registry API i
 
 ## Requirements
 
-- PHP 8.5 with the `curl`, `intl` and `mbstring` extensions
+- PHP 8.5 with the `curl` and `mbstring` extensions
 - Composer 2
 - Node 24 and npm
 - No database: nothing is stored except a one-hour cache of API responses, kept in files.
