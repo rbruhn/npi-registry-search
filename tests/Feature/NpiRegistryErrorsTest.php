@@ -31,7 +31,7 @@ function cmsPage(): array
 /**
  * What searchFails() sends to CMS by default, as it appears in the logs.
  */
-const SMITH_QUERY = ['version' => '2.1', 'last_name' => 'smith', 'limit' => 50, 'skip' => 0];
+const SMITH_QUERY = ['version' => '2.1', 'last_name' => 'smith*', 'limit' => 50, 'skip' => 0];
 
 function searchFails(array $criteria = ['last_name' => 'smith']): NpiRegistryException
 {

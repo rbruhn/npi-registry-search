@@ -72,10 +72,10 @@ it('explains each problem in plain words', function (array $input, string $field
         'per_page',
         'Choose 50, 100, 150 or 200 results per page.',
     ],
-    'exact first name not checked or unchecked' => [
-        ['first_name' => 'robert', 'exact_first_name' => 'yes'],
-        'exact_first_name',
-        'Exact first name is either checked or not.',
+    'exact matches not checked or unchecked' => [
+        ['first_name' => 'robert', 'exact' => 'yes'],
+        'exact',
+        'Exact matches only is either checked or not.',
     ],
 ]);
 

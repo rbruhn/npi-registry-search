@@ -103,14 +103,14 @@ it('accepts any one real field on its own', function (string $field, string $val
     'ZIP' => ['postal_code', '32304'],
 ]);
 
-it('rejects state, provider type, address type and exact first name without a real field', function (array $input) {
+it('rejects state, provider type, address type and exact matches without a real field', function (array $input) {
     expect(errorsFor($input))->toHaveKey('search');
 })->with([
     'state alone' => [['state' => 'FL']],
     'provider type alone' => [['enumeration_type' => 'NPI-1']],
     'address type alone' => [['address_purpose' => 'PRIMARY']],
-    'exact first name alone' => [['exact_first_name' => '1']],
-    'all four together' => [['state' => 'FL', 'enumeration_type' => 'NPI-1', 'address_purpose' => 'PRIMARY', 'exact_first_name' => '1']],
+    'exact matches alone' => [['exact' => '1']],
+    'all four together' => [['state' => 'FL', 'enumeration_type' => 'NPI-1', 'address_purpose' => 'PRIMARY', 'exact' => '1']],
 ]);
 
 it('rejects organization name together with a person name', function (string $nameField) {
@@ -135,19 +135,17 @@ it('accepts a provider type with the names that match it', function (array $inpu
     'Organization with organization name' => [['enumeration_type' => 'NPI-2', 'organization_name' => 'walgreen*']],
 ]);
 
-it('accepts exact first name with or without a usable first name', function (array $input) {
-    // Without a non-wildcard first name the checkbox has nothing to apply to,
-    // so it is ignored when the query is built, not treated as an error.
+it('accepts exact matches with any field', function (array $input) {
     expect(errorsFor($input))->toBe([]);
 })->with([
-    'with a first name' => [['first_name' => 'robert', 'exact_first_name' => '1']],
-    'with a wildcard first name' => [['first_name' => 'rob*', 'exact_first_name' => '1']],
-    'with only a last name' => [['last_name' => 'smith', 'exact_first_name' => '1']],
+    'with a first name' => [['first_name' => 'robert', 'exact' => '1']],
+    'with a wildcard first name' => [['first_name' => 'rob*', 'exact' => '1']],
+    'with only a last name' => [['last_name' => 'smith', 'exact' => '1']],
 ]);
 
-it('rejects any exact first name value other than 1', function () {
-    expect(errorsFor(['first_name' => 'robert', 'exact_first_name' => 'yes']))
-        ->toHaveKey('exact_first_name');
+it('rejects any exact matches value other than 1', function () {
+    expect(errorsFor(['first_name' => 'robert', 'exact' => 'yes']))
+        ->toHaveKey('exact');
 });
 
 // Taxonomy description has no character rule: the API documentation doesn't

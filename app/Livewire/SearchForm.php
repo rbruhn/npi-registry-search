@@ -25,13 +25,13 @@ class SearchForm extends Component
         'enumeration_type' => 'enumerationType',
         'taxonomy_description' => 'taxonomyDescription',
         'first_name' => 'firstName',
-        'exact_first_name' => 'exactFirstName',
         'last_name' => 'lastName',
         'organization_name' => 'organizationName',
         'city' => 'city',
         'state' => 'state',
         'postal_code' => 'postalCode',
         'address_purpose' => 'addressPurpose',
+        'exact' => 'exact',
         'per_page' => 'perPage',
     ];
 
@@ -46,9 +46,6 @@ class SearchForm extends Component
 
     #[Url(as: 'first_name', except: '')]
     public string $firstName = '';
-
-    #[Url(as: 'exact_first_name', except: false)]
-    public bool $exactFirstName = false;
 
     #[Url(as: 'last_name', except: '')]
     public string $lastName = '';
@@ -69,6 +66,14 @@ class SearchForm extends Component
     public string $addressPurpose = '';
 
     /**
+     * Unchecked, like the official site's default, names, organization name,
+     * city and ZIP match by their start; checked, each must match in full,
+     * with no nicknames (PLAN.md, D2).
+     */
+    #[Url(as: 'exact', except: false)]
+    public bool $exact = false;
+
+    /**
      * Chosen here rather than on the results page: the API gives no total, so
      * the results page couldn't say whether a bigger page would help.
      */
@@ -86,7 +91,7 @@ class SearchForm extends Component
 
         foreach (self::PROPERTIES as $field => $property) {
             $this->{$property} = match ($property) {
-                'exactFirstName' => ($values[$field] ?? '') === '1',
+                'exact' => ($values[$field] ?? '') === '1',
                 'perPage' => $values[$field] ?? (string) SearchCriteria::DEFAULT_PER_PAGE,
                 default => $values[$field] ?? '',
             };
@@ -129,7 +134,6 @@ class SearchForm extends Component
         if ($type === 'NPI-2') {
             $this->firstName = '';
             $this->lastName = '';
-            $this->exactFirstName = false;
         }
     }
 
@@ -163,8 +167,8 @@ class SearchForm extends Component
         $values = [];
 
         foreach (self::PROPERTIES as $field => $property) {
-            $values[$field] = $property === 'exactFirstName'
-                ? ($this->exactFirstName ? '1' : '')
+            $values[$field] = $property === 'exact'
+                ? ($this->exact ? '1' : '')
                 : $this->{$property};
         }
 

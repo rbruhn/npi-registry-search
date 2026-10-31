@@ -74,3 +74,11 @@ it('needs every searched field to match the same address', function () {
     // so neither address matches both: no note rather than a wrong one.
     expect(matchNote('9000000002', ['city' => 'Tallahassee', 'postal_code' => '32327']))->toBeNull();
 });
+
+it('treats the searched city as the start of a name unless the search was exact', function () {
+    // CMS matched Tallahass* to the Tallahassee mailing address.
+    expect(matchNote('9000000002', ['city' => 'Tallahass']))
+        ->toBe('Matched on mailing address: TALLAHASSEE, FL 32312-0001');
+
+    expect(matchNote('9000000002', ['city' => 'Tallahass', 'exact' => '1']))->toBeNull();
+});

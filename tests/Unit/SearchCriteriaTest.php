@@ -83,38 +83,42 @@ it('builds the API query from the search fields', function () {
         'state' => 'FL',
     ]);
 
+    // Without Exact matches only, the city matches by its start (PLAN.md, D2).
     expect($criteria->toQuery())->toBe([
         'taxonomy_description' => 'pharmacist',
-        'city' => 'Tallahassee',
+        'city' => 'Tallahassee*',
         'state' => 'FL',
     ]);
 });
 
-it('turns exact first name into use_first_name_alias=False', function () {
+it('sends everything as typed, with nicknames off, for exact matches only', function () {
     $criteria = SearchCriteria::fromArray([
         'first_name' => 'robert',
-        'exact_first_name' => '1',
         'last_name' => 'smith',
+        'city' => 'Tallahassee',
+        'exact' => '1',
     ]);
 
     expect($criteria->toQuery())->toBe([
         'first_name' => 'robert',
         'use_first_name_alias' => 'False',
         'last_name' => 'smith',
+        'city' => 'Tallahassee',
     ]);
 });
 
-it('leaves exact first name out when there is no first name it can apply to', function (array $input, array $query) {
-    // The API ignores the alias setting for wildcard first names, and it means
-    // nothing without a first name, so it isn't sent.
+it('turns nicknames off only for a first name they can apply to', function (array $input, array $query) {
+    // The API ignores the nickname setting for wildcard first names, and it
+    // means nothing without a first name, so it isn't sent. Exact still
+    // applies to the other fields: they're sent as typed.
     expect(SearchCriteria::fromArray($input)->toQuery())->toBe($query);
 })->with([
     'wildcard first name' => [
-        ['first_name' => 'rob*', 'exact_first_name' => '1'],
+        ['first_name' => 'rob*', 'exact' => '1'],
         ['first_name' => 'rob*'],
     ],
     'no first name' => [
-        ['last_name' => 'smith', 'exact_first_name' => '1'],
+        ['last_name' => 'smith', 'exact' => '1'],
         ['last_name' => 'smith'],
     ],
 ]);
@@ -124,10 +128,10 @@ it('survives a round trip through its URL values', function () {
     // that back must give the same search.
     $criteria = SearchCriteria::fromArray([
         'first_name' => 'José',
-        'exact_first_name' => '1',
         'last_name' => "O'Brien",
         'state' => 'fl',
         'postal_code' => '32304-1669',
+        'exact' => '1',
     ]);
 
     expect(SearchCriteria::fromArray($criteria->toArray()))->toEqual($criteria);
@@ -148,16 +152,16 @@ it('gives a different cache key to a different search', function () {
 });
 
 it('bases the cache key on what is sent to the API', function () {
-    // Exact first name is dropped for a wildcard, so these send the same
-    // query and should share cached results.
+    // A wildcard first name is sent as typed either way, and nicknames don't
+    // apply to it, so these send the same query and share cached results.
     $a = SearchCriteria::fromArray(['first_name' => 'rob*']);
-    $b = SearchCriteria::fromArray(['first_name' => 'rob*', 'exact_first_name' => '1']);
+    $b = SearchCriteria::fromArray(['first_name' => 'rob*', 'exact' => '1']);
 
     expect($a->cacheKey())->toBe($b->cacheKey());
 
-    // With a plain first name it changes the query, so the key differs.
+    // With a plain first name, Exact changes the query, so the key differs.
     $c = SearchCriteria::fromArray(['first_name' => 'robert']);
-    $d = SearchCriteria::fromArray(['first_name' => 'robert', 'exact_first_name' => '1']);
+    $d = SearchCriteria::fromArray(['first_name' => 'robert', 'exact' => '1']);
 
     expect($c->cacheKey())->not->toBe($d->cacheKey());
 });
@@ -190,5 +194,48 @@ it('gives the page size, 50 when none was chosen', function () {
 
 it('does not send results per page to CMS', function () {
     expect(SearchCriteria::fromArray(['last_name' => 'smith', 'per_page' => '200'])->toQuery())
-        ->toBe(['last_name' => 'smith']);
+        ->toBe(['last_name' => 'smith*']);
+});
+
+// Exact matches only (PLAN.md, "Why one Exact matches only box"; D2). Without
+// it, text fields match by their start, like the official site's default.
+
+it('matches names, organization name, city and ZIP by their start unless exact', function () {
+    $criteria = SearchCriteria::fromArray([
+        'number' => '9000000001',
+        'taxonomy_description' => 'pharm',
+        'first_name' => 'robert',
+        'last_name' => 'smith',
+        'organization_name' => 'walgreen',
+        'city' => 'Orange',
+        'state' => 'FL',
+        'postal_code' => '32304',
+    ]);
+
+    expect($criteria->toQuery())->toBe([
+        'number' => '9000000001',
+        'taxonomy_description' => 'pharm',
+        'first_name' => 'robert*',
+        'last_name' => 'smith*',
+        'organization_name' => 'walgreen*',
+        'city' => 'Orange*',
+        'state' => 'FL',
+        'postal_code' => '32304*',
+    ]);
+});
+
+it('leaves a value as typed when it cannot or need not take a *', function (array $input, array $query) {
+    expect(SearchCriteria::fromArray($input)->toQuery())->toBe($query);
+})->with([
+    'the user\'s own wildcard' => [['last_name' => 'smi*'], ['last_name' => 'smi*']],
+    'one character: the API needs 2 before a *' => [['last_name' => 'S', 'city' => 'Orange'], ['last_name' => 'S', 'city' => 'Orange*']],
+    'a ZIP+4, already a whole ZIP' => [['postal_code' => '323041669'], ['postal_code' => '323041669']],
+]);
+
+it('adds the * from 2 characters, the shortest the API allows before one', function () {
+    expect(SearchCriteria::fromArray(['last_name' => 'sm'])->toQuery())->toBe(['last_name' => 'sm*']);
+});
+
+it('keeps the values as typed in the URL, adding the * only to the API query', function () {
+    expect(SearchCriteria::fromArray(['city' => 'Orange'])->toArray())->toBe(['city' => 'Orange']);
 });

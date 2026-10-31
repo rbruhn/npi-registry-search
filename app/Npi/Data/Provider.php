@@ -188,7 +188,8 @@ readonly class Provider
      */
     public function matchNote(SearchCriteria $criteria): ?string
     {
-        $search = array_intersect_key($criteria->toArray(), array_flip(['city', 'state', 'postal_code']));
+        // What CMS was sent, so a city searched by its start (Orange*) counts as CMS counted it.
+        $search = array_intersect_key($criteria->toQuery(), array_flip(['city', 'state', 'postal_code']));
         $addressType = $criteria->toArray()['address_purpose'] ?? null;
 
         if ($search === [] || $addressType === 'PRIMARY' || self::addressMatches($this->primaryAddress, $search)) {

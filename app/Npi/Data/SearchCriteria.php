@@ -14,24 +14,30 @@ readonly class SearchCriteria
 {
     /**
      * The search fields, in the fixed order used for URLs and cache keys.
-     * Names match the NPI Registry API parameters, except exact_first_name,
-     * which becomes use_first_name_alias=False, and per_page, which isn't
-     * sent: the service turns it into limit and skip.
+     * Names match the NPI Registry API parameters, except two settings that
+     * aren't sent as they are: exact (see toQuery()) and per_page, which the
+     * service turns into limit and skip.
      */
     public const FIELDS = [
         'number',
         'enumeration_type',
         'taxonomy_description',
         'first_name',
-        'exact_first_name',
         'last_name',
         'organization_name',
         'city',
         'state',
         'postal_code',
         'address_purpose',
+        'exact',
         'per_page',
     ];
+
+    /**
+     * The text fields that match by their start unless the search is exact,
+     * like the official site's default.
+     */
+    private const array STARTS_WITH_FIELDS = ['first_name', 'last_name', 'organization_name', 'city', 'postal_code'];
 
     /**
      * The results-per-page choices. Each divides the API's 1,200-result
@@ -145,7 +151,6 @@ readonly class SearchCriteria
             // Person names and organization name can't be mixed (API error 13).
             // The error goes on the field that doesn't fit the provider type.
             'first_name' => [new SearchText, 'prohibited_if:enumeration_type,NPI-2'],
-            'exact_first_name' => ['in:1'],
             'last_name' => [new SearchText, 'prohibited_if:enumeration_type,NPI-2'],
             'organization_name' => [
                 new SearchText(allowAt: true),
@@ -156,10 +161,11 @@ readonly class SearchCriteria
             'state' => [Rule::in(array_keys(config('npi.states')))],
             'postal_code' => [new ZipCode],
             'address_purpose' => [Rule::in(array_keys(config('npi.address_purposes')))],
+            'exact' => ['in:1'],
             'per_page' => [Rule::in(array_map(strval(...), self::PER_PAGE_OPTIONS))],
             // The search as a whole needs at least one real field. State,
-            // provider type, address type and exact first name only narrow a
-            // search; the API rejects them on their own (errors 07, 09, 10).
+            // provider type and address type only narrow a search, and the API
+            // rejects them on their own (errors 07, 09, 10); exact is a setting.
             'search' => ['required_without_all:'.implode(',', self::SEARCHABLE_FIELDS)],
         ];
     }
@@ -185,7 +191,7 @@ readonly class SearchCriteria
             'organization_name.prohibited_if' => "Organization name doesn't apply to individuals.",
             'first_name.prohibited_if' => $notForOrganizations,
             'last_name.prohibited_if' => $notForOrganizations,
-            'exact_first_name.in' => 'Exact first name is either checked or not.',
+            'exact.in' => 'Exact matches only is either checked or not.',
             'per_page.in' => 'Choose 50, 100, 150 or 200 results per page.',
         ];
     }
@@ -194,31 +200,27 @@ readonly class SearchCriteria
      * The search's part of the API request. The service adds version, limit
      * and skip.
      *
-     * Our exact_first_name is not an API parameter: it becomes
-     * use_first_name_alias=False (no nicknames), and only when there is a
-     * first name without a wildcard, since the API ignores the setting for
-     * wildcards, and it means nothing without a first name.
+     * Like the official site, a search matches by the start of each text
+     * field unless it's exact (PLAN.md, D2): names, organization name, city
+     * and a 5-digit ZIP get a trailing *. An exact search sends every value as
+     * typed, with nicknames off (use_first_name_alias=False) for a first name
+     * that isn't a wildcard, since the API ignores the setting for wildcards.
      *
      * @return array<string, string>
      */
     public function toQuery(): array
     {
+        $isExact = ($this->values['exact'] ?? '') === '1';
         $query = [];
 
         foreach ($this->values as $field => $value) {
-            if ($field === 'per_page') {
+            if (in_array($field, ['exact', 'per_page'], true)) {
                 continue;
             }
 
-            if ($field !== 'exact_first_name') {
-                $query[$field] = $value;
+            $query[$field] = $isExact ? $value : self::startsWith($field, $value);
 
-                continue;
-            }
-
-            $firstName = $this->values['first_name'] ?? '';
-
-            if ($firstName !== '' && ! str_ends_with($firstName, '*')) {
+            if ($isExact && $field === 'first_name' && ! str_ends_with($value, '*')) {
                 $query['use_first_name_alias'] = 'False';
             }
         }
@@ -227,9 +229,27 @@ readonly class SearchCriteria
     }
 
     /**
+     * Adds the trailing * that makes a text field match by its start. A value
+     * is left as typed when it already ends in *, is shorter than the 2
+     * characters the API needs before a *, or is a ZIP+4, already a whole ZIP.
+     */
+    private static function startsWith(string $field, string $value): string
+    {
+        if (! in_array($field, self::STARTS_WITH_FIELDS, true) || str_ends_with($value, '*') || strlen($value) < 2) {
+            return $value;
+        }
+
+        if ($field === 'postal_code' && preg_match('/\A\d{5}\z/', $value) !== 1) {
+            return $value;
+        }
+
+        return $value.'*';
+    }
+
+    /**
      * The search as label => value pairs for the results page, in field order.
      * Codes are shown as their labels (FL as Florida), a ZIP+4 gets its dash
-     * back, and "(exact)" is only added when exact first name actually applies.
+     * back, and an exact search says so as "Matching: Exact matches only".
      *
      * @return array<string, string>
      */
@@ -246,6 +266,7 @@ readonly class SearchCriteria
             'state' => 'State',
             'postal_code' => 'ZIP',
             'address_purpose' => 'Address type',
+            'exact' => 'Matching',
         ];
 
         $summary = [];
@@ -260,7 +281,7 @@ readonly class SearchCriteria
                 'state' => config('npi.states')[$value] ?? $value,
                 'address_purpose' => config('npi.address_purposes')[$value] ?? $value,
                 'postal_code' => strlen($value) === 9 ? substr($value, 0, 5).'-'.substr($value, 5) : $value,
-                'first_name' => isset($this->toQuery()['use_first_name_alias']) ? $value.' (exact)' : $value,
+                'exact' => 'Exact matches only',
                 default => $value,
             };
         }

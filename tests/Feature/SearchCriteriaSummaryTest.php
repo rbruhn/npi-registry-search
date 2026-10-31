@@ -13,33 +13,31 @@ it('describes the search for the results page', function () {
         'enumeration_type' => 'NPI-1',
         'taxonomy_description' => 'pharmacist',
         'first_name' => 'robert',
-        'exact_first_name' => '1',
         'last_name' => 'smith',
         'city' => 'Tallahassee',
         'state' => 'FL',
         'postal_code' => '323041669',
         'address_purpose' => 'PRIMARY',
+        'exact' => '1',
     ]);
 
     expect($criteria->summary())->toBe([
         'NPI' => '9000000001',
         'Provider type' => 'Individual',
         'Taxonomy' => 'pharmacist',
-        'First name' => 'robert (exact)',
+        'First name' => 'robert',
         'Last name' => 'smith',
         'City' => 'Tallahassee',
         'State' => 'Florida',
         'ZIP' => '32304-1669',
         'Address type' => 'Primary practice location',
+        'Matching' => 'Exact matches only',
     ]);
 });
 
-it('labels the organization name and leaves out exact when it does not apply', function () {
+it('labels the organization name, and says nothing about matching unless it is exact', function () {
     expect(SearchCriteria::fromArray(['organization_name' => 'walgreen*'])->summary())
         ->toBe(['Organization' => 'walgreen*']);
-
-    expect(SearchCriteria::fromArray(['first_name' => 'rob*', 'exact_first_name' => '1'])->summary())
-        ->toBe(['First name' => 'rob*']);
 });
 
 it('leaves results per page out of the summary', function () {
