@@ -24,13 +24,13 @@ beforeEach(function () {
 function cmsReturns(mixed $response = null): void
 {
     Http::fake(['npiregistry.cms.hhs.gov/*' => $response ?? Http::response(
-        json_decode(file_get_contents(base_path('tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json')), true),
+        npiFixturePage(),
     )]);
 }
 
 function cmsReturnsRecords(int $count): void
 {
-    $page = json_decode(file_get_contents(base_path('tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json')), true);
+    $page = npiFixturePage();
     $page['results'] = array_slice($page['results'], 0, $count);
     $page['result_count'] = $count;
     cmsReturns(Http::response($page));
@@ -274,7 +274,7 @@ it('links Modify search to the form filled with the same search', function () {
 
 it('shows a provider\'s other identifiers when the record has some', function () {
     // No real record has had any (PLAN.md, A10), so one is added to the fake page here.
-    $page = json_decode(file_get_contents(base_path('tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json')), true);
+    $page = npiFixturePage();
     $page['results'] = array_map(fn (array $record): array => $record['number'] === '9000000002'
         ? [...$record, 'identifiers' => [['code' => '05', 'desc' => 'MEDICAID', 'identifier' => 'TEST55501', 'state' => 'FL', 'issuer' => '']]]
         : $record, $page['results']);

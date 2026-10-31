@@ -24,12 +24,7 @@ beforeEach(function () {
  */
 function fakeCmsWith(mixed $response = null): void
 {
-    Http::fake(['npiregistry.cms.hhs.gov/*' => $response ?? Http::response(cmsResultsPage())]);
-}
-
-function cmsResultsPage(): array
-{
-    return json_decode(file_get_contents(base_path('tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json')), true);
+    Http::fake(['npiregistry.cms.hhs.gov/*' => $response ?? Http::response(npiFixturePage())]);
 }
 
 function searchCms(array $criteria, int $page = 1): array
@@ -100,7 +95,7 @@ it('keeps results for an hour', function () {
 
 it('does not cache a failure', function () {
     // A brief outage must not stick for an hour.
-    fakeCmsWith(Http::sequence()->push('Server Error', 500)->push(cmsResultsPage()));
+    fakeCmsWith(Http::sequence()->push('Server Error', 500)->push(npiFixturePage()));
 
     expect(fn () => searchCms(['last_name' => 'smith']))->toThrow(NpiRegistryException::class);
     expect(searchCms(['last_name' => 'smith']))->toHaveCount(50);

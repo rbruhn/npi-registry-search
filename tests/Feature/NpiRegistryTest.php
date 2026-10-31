@@ -13,7 +13,7 @@ covers(NpiRegistry::class);
 beforeEach(function () {
     Http::fake([
         'npiregistry.cms.hhs.gov/*' => Http::response(
-            json_decode(file_get_contents(base_path('tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json')), true),
+            npiFixturePage(),
         ),
     ]);
 });

@@ -430,7 +430,7 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 ## Steps and their security, data-integrity and failure concerns
 
-**Where the code lives:** everything that talks to CMS or holds its data is in one feature folder, `app/Npi/`: the `NpiRegistry` service and its exception at the top, and the readonly value classes `SearchCriteria` and `Provider` in `app/Npi/Data/`. The Livewire pages are in `app/Livewire/`.
+**Where the code lives:** everything that talks to CMS or holds its data is in one feature folder, `app/Npi/`: the `NpiRegistry` service, its exception and `MatchNote` (the results page's match note) at the top, and the readonly value classes `SearchCriteria` and `Provider` (with `Address`, `Taxonomy` and the other parts of a record) in `app/Npi/Data/`, along with `ApiValue`, which reads one value from a record. The Livewire pages are in `app/Livewire/`.
 - **Why:** a feature folder keeps everything about the NPI API together (with `Data/` for the readonly classes and `Rules/` for the validation rules), and it shows the app's shape at a glance: the UI in one place, the API in another.
 
 ### 1. `NpiRegistry` service (`app/Npi/NpiRegistry.php`)
@@ -538,7 +538,7 @@ The values always come back in `FIELDS` order, whatever order the input used.
 **Why:** the views work with clear properties instead of digging through nested API arrays, and the odd cases in the data are handled and tested in one place.
 
 Concerns:
-- **Placeholder values** (A9): `"--"` is treated as empty everywhere.
+- **Placeholder values** (A9): `"--"` is treated as empty everywhere, by `ApiValue::from()`, which every class that maps part of a record uses (see "Refactoring after the features were built").
   - **Why:** otherwise a name would show with a trailing "--", as in "JOHN SAMPLE --".
 - **Codes to labels:** `status` "A" becomes "Active", `sex` "M"/"F" becomes "Male"/"Female", sole proprietor and organization subpart "YES"/"NO" become "Yes"/"No", and the enumeration type becomes "Individual" or "Organization".
   - **An unknown code is shown as CMS sent it** (a status of "D", a sex of "X"), rather than guessed at.
@@ -552,7 +552,7 @@ Concerns:
   - **Picked by label, never by position** (A2): the primary practice address is the `LOCATION` entry and the mailing address the `MAILING` entry of the record's `addresses` list (see API facts: the documented order is wrong for about 7 in 10 records).
   - **Secondary locations come only from `practiceLocations`** (A3). Those entries are also labeled `LOCATION` (seen in a pharmacist's record with the primary in Madison and a secondary location in Tallahassee), so the primary must be looked up in `addresses` only; otherwise a secondary location could be shown as the primary.
   - A record with no addresses gives no primary or mailing address and no secondary list, rather than an error.
-- **Match note** (A11, S3): the list always shows the primary practice address. `matchNote(SearchCriteria $criteria)` returns a sentence for a smaller line under it, such as "Matched on mailing address: TALLAHASSEE, FL 32312-0001", or null for no line.
+- **Match note** (A11, S3), in its own class, `MatchNote` (`app/Npi/MatchNote.php`): the list always shows the primary practice address. `MatchNote::for($provider, $criteria)` returns a sentence for a smaller line under it, such as "Matched on mailing address: TALLAHASSEE, FL 32312-0001", or null for no line.
   - **It only explains results; it doesn't change the search.** CMS decides which providers match; the note compares the search with each result's addresses afterwards.
   - **No note** when the search had no city, state or ZIP; when the primary practice address matches them; when the user chose Address type "Primary practice location" (CMS only returned providers whose primary address fits, so there's never another address to point to); or when no single address matches every searched field.
   - **Otherwise, the first match by the chosen address type:**
@@ -666,7 +666,7 @@ Concerns:
   - **Why `history: true`:** by default `#[Url]` replaces the browser history entry, so Back would skip past every page. With `history: true`, each page change adds an entry, so Back goes to the previous page.
   - **Why clamp on every render:** the page can come from the URL or from a tampered request, so it's never trusted.
 - `nextPage()` and `previousPage()`: change `page` by one, within the same bounds.
-- `render()`: fetches the current page through `NpiRegistry` (from its cache when possible) and passes the providers to the view. They're loaded into a private property, once per request, so they're never sent to the browser.
+- `render()`: fetches the current page through `NpiRegistry` (from its cache when possible) and passes the providers to the view, with each one's match note from `MatchNote`. They're loaded into a private property, once per request, so they're never sent to the browser. The `SearchCriteria` is also built once per request, from the locked criteria.
 - `toggleProvider($npi)`: open or close one provider's details. Open NPIs are kept in a small public array, `$expanded`.
 
 Concerns:
@@ -686,9 +686,22 @@ Concerns:
   - **Why:** prevents double-clicks from firing duplicate requests against the rate limit.
 - **Errors:** an `NpiRegistryException` shows its friendly message, plus CMS's own messages about the search when there are any (e.g. "No specialty matches that description."), with Previous (when past page 1) and Modify search still available.
 - **No results:** "No providers found" with Modify search on page 1; "No more results" with Go back a page on a later page.
-- **The match note** under each row comes from `Provider::matchNote()` with the search on screen.
+- **The match note** under each row comes from `MatchNote::for()` with the search on screen.
 - **The view reads only the real classes:** the prototype's temporary `PrototypeProviders` and its city-only match note are deleted, and so was the prototype's always-empty identifiers table. It comes back, shown only when a record has identifiers (A10).
 - **Checked in a browser against the real API** (Oct 31, 2026): 50 rows, the summary in words, match notes on 10 rows; Next added `page=2` to the address bar, and the browser's Back button returned to page 1. Those last two are `#[Url(history: true)]` at work, which server-side tests can't see; the browser tests now check them on every run (see Testing).
+
+### Refactoring after the features were built
+
+Done Oct 31, 2026, without changing what the app does or what it sends to CMS; the full suite, browser tests included, passed after each step.
+
+- **`ApiValue::from()`** (`app/Npi/Data/ApiValue.php`) reads one value from a record, treating a missing value and `"--"` as no value. It used to be `Provider::value()`, which `Address`, `Endpoint` and `Identifier` called 21 times, so those classes depended on `Provider` for a helper that isn't about providers.
+- **`MatchNote`** (`app/Npi/MatchNote.php`) holds the match note, which used to be `Provider::matchNote()`. It explains search results, and it was the only reason `Provider` depended on `SearchCriteria`. The results page works it out for each provider and passes it to the view.
+- **`SearchResults` builds the `SearchCriteria` once per request** (`search()`), instead of four times, so the copies can't drift apart.
+- **Tests:** one `npiFixturePage()` helper replaced five copies of the fixture-loading code, and `tests/Feature/SearchFieldsTest.php` checks that every search field has a form property (in the same order), a validation rule and a summary label, so adding a field to one list and not the others fails a test. Each check was shown to fail when its mapping was removed.
+- **Considered and not done:**
+  - A separate mapper class for turning CMS records into `Provider`s. `fromApi()` named constructors on the readonly classes are readable and tested directly; a mapper would split the same code across two files without isolating anything new.
+  - A registry describing each search field once. The form needs explicit typed Livewire properties, and `SearchCriteria` already centralizes validation and the API whitelist; the consistency tests catch drift at much less cost.
+- **Mutation testing afterwards:** 703 caught. It found two real gaps in the match note, which tests had only been covering by accident: no exact search producing a note (so the whole-city comparison could be flipped unnoticed), and no provider without a mailing address. Both now have tests. Accepted survivors: the same kinds as before (casts, uppercasing a stored city, comparing the whole query), plus dropping the missing-address check, which only causes a PHP warning and still gives no note.
 
 ### 7. UI
 
@@ -734,7 +747,7 @@ Concerns:
 - **How the tests are organized:**
   - `tests/Unit/SearchCriteriaTest.php`: what `fromArray()` does to raw input. Plain unit tests, since `SearchCriteria` needs nothing from Laravel there.
   - `tests/Feature/SearchCriteriaRulesTest.php`: the validation rules. Feature tests, because Laravel's validator needs the app booted. A helper, `errorsFor($input)`, runs input through `fromArray()` and then `rules()`, the same order the pages use.
-  - `tests/Unit/ProviderTest.php`: `Provider::fromApi()` on fixture records. The helper `npiFixtureRecord($npi)` in `tests/Pest.php` pulls one provider's raw record from a saved API page in `tests/Fixtures/npi/`, so tests use what CMS actually sends rather than hand-made arrays.
+  - `tests/Unit/ProviderTest.php`: `Provider::fromApi()` on fixture records. The helper `npiFixtureRecord($npi)` in `tests/Pest.php` pulls one provider's raw record from a saved API page in `tests/Fixtures/npi/`, so tests use what CMS actually sends rather than hand-made arrays; `npiFixturePage()` gives the whole page, for faking CMS.
   - **Each test file names the classes it tests with `covers()`** (for example `covers(NpiRegistry::class, NpiRegistryException::class)`). `vendor/bin/pest --mutate` then mutates only those classes and runs only the tests that cover them; `--everything` mutates every class in `app/`.
     - **Why:** the project guidelines ask for it, and it makes a mutation run say which tests are meant to protect which code. Added Oct 31, 2026, after the NpiRegistry survivors below were found.
     - **It changed no result:** before and after, both kinds of run reported the same 33 surviving and 656 caught mutations. Checked one by one, 32 of the 33 were already accepted as harmless in this plan; the other was the first-name message gap under SearchCriteria, now covered (32 surviving, 658 caught). The only difference was `NpiRegistryException`, which no file named at first; with it added to the errors tests, its one mutation is caught too (657).
@@ -808,7 +821,7 @@ Concerns:
   - Authorized official not used as the name.
   - `"--"` placeholders treated as empty.
   - Details fields (`tests/Unit/ProviderDetailsTest.php`). Done: codes as words, dates as given, certification date when present, organization subpart and authorized official, and unknown codes kept as given.
-  - Match note (`tests/Unit/ProviderMatchNoteTest.php`). Done: mailing match, no note when the primary matched or no address was searched, secondary preferred over mailing, each address type, city case and wildcard, ZIP by first digits, and every field on the same address.
+  - Match note (`tests/Unit/MatchNoteTest.php`). Done: mailing match, no note when the primary matched or no address was searched, secondary preferred over mailing, each address type, city case and wildcard, ZIP by first digits, every field on the same address, the city by its start unless exact, an exact search's note, and no note when the provider has no other address.
   - Addresses picked by `address_purpose`. Done: mailing listed first, practice listed first, secondary only from `practiceLocations`, none when the list is empty, and a record with no addresses at all.
   - Lists (`tests/Unit/ProviderListsTest.php`, using the hand-made fake `sample-hospice-with-lists.json` with real field names). Done: primary taxonomy by its flag when listed second, all taxonomies in CMS order, fallback to the first, none at all; organization other names and an individual's former name; a full endpoint and a sparse one with missing and empty fields; no other names or endpoints.
   - Other identifiers (A10). Done: a Medicaid number and an Other with its named issuer, in CMS's order; the fallbacks for the issuer; entries without a number, non-object entries and `"--"` skipped; none at all. Hand-made records written in the test, with field names from the API page, since no real record has any.

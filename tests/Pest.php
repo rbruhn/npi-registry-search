@@ -47,6 +47,17 @@ expect()->extend('toBeOne', function () {
 */
 
 /**
+ * A whole saved page of results from tests/Fixtures/npi/, as CMS sent it
+ * (with fake people; see npiFixtureRecord()).
+ *
+ * @return array<string, mixed>
+ */
+function npiFixturePage(string $file = 'tallahassee-pharmacists-anonymized.json'): array
+{
+    return json_decode(file_get_contents(__DIR__.'/Fixtures/npi/'.$file), true, flags: JSON_THROW_ON_ERROR);
+}
+
+/**
  * One provider record from a saved page in tests/Fixtures/npi/. The page has
  * the exact structure of a real NPI Registry response (fields, address order,
  * "--" placeholders, missing fields), with every name, street address, phone,
@@ -57,9 +68,7 @@ expect()->extend('toBeOne', function () {
  */
 function npiFixtureRecord(string $npi, string $file = 'tallahassee-pharmacists-anonymized.json'): array
 {
-    $page = json_decode(file_get_contents(__DIR__.'/Fixtures/npi/'.$file), true, flags: JSON_THROW_ON_ERROR);
-
-    foreach ($page['results'] as $record) {
+    foreach (npiFixturePage($file)['results'] as $record) {
         if ($record['number'] === $npi) {
             return $record;
         }

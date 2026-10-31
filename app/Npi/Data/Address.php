@@ -26,21 +26,21 @@ readonly class Address
     public static function fromApi(array $address): self
     {
         $lines = array_values(array_filter([
-            Provider::value($address['address_1'] ?? null),
-            Provider::value($address['address_2'] ?? null),
+            ApiValue::from($address['address_1'] ?? null),
+            ApiValue::from($address['address_2'] ?? null),
         ]));
-        $city = Provider::value($address['city'] ?? null);
-        $state = Provider::value($address['state'] ?? null);
-        $postalCode = self::postalCode(Provider::value($address['postal_code'] ?? null));
+        $city = ApiValue::from($address['city'] ?? null);
+        $state = ApiValue::from($address['state'] ?? null);
+        $postalCode = self::postalCode(ApiValue::from($address['postal_code'] ?? null));
 
         $stateZip = implode(' ', array_filter([$state, $postalCode]));
         $cityStateZip = implode(', ', array_filter([$city, $stateZip]));
 
         // Like a mailing label: the country is only shown when it isn't the U.S.
-        $countryCode = Provider::value($address['country_code'] ?? null);
+        $countryCode = ApiValue::from($address['country_code'] ?? null);
         $country = $countryCode === null || $countryCode === 'US'
             ? null
-            : (Provider::value($address['country_name'] ?? null) ?? $countryCode);
+            : (ApiValue::from($address['country_name'] ?? null) ?? $countryCode);
 
         return new self(
             lines: $lines,
@@ -74,7 +74,7 @@ readonly class Address
      */
     public static function phone(mixed $phone): ?string
     {
-        $phone = Provider::value($phone);
+        $phone = ApiValue::from($phone);
         $digits = preg_replace('/\D/', '', (string) $phone);
 
         return strlen($digits) === 10

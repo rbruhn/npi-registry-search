@@ -1,12 +1,13 @@
 <?php
 
+use App\Npi\Data\ApiValue;
 use App\Npi\Data\Endpoint;
 use App\Npi\Data\Identifier;
 use App\Npi\Data\OtherName;
 use App\Npi\Data\Provider;
 use App\Npi\Data\Taxonomy;
 
-covers(Provider::class, Taxonomy::class, OtherName::class, Endpoint::class, Identifier::class);
+covers(Provider::class, Taxonomy::class, OtherName::class, Endpoint::class, Identifier::class, ApiValue::class);
 
 // The details panel's lists. SAMPLE HOSPICE CARE INC is a hand-made fake
 // record using the field names and quirks seen in real API responses: its

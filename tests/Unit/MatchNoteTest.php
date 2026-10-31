@@ -2,8 +2,9 @@
 
 use App\Npi\Data\Provider;
 use App\Npi\Data\SearchCriteria;
+use App\Npi\MatchNote;
 
-covers(Provider::class);
+covers(MatchNote::class);
 
 // The note under the primary practice address when the search matched a
 // different address. Fake records from tallahassee-pharmacists-anonymized.json:
@@ -15,7 +16,7 @@ covers(Provider::class);
 
 function matchNote(string $npi, array $search): ?string
 {
-    return Provider::fromApi(npiFixtureRecord($npi))->matchNote(SearchCriteria::fromArray($search));
+    return MatchNote::for(Provider::fromApi(npiFixtureRecord($npi)), SearchCriteria::fromArray($search));
 }
 
 it('says which other address matched when the primary practice address did not', function () {
@@ -81,4 +82,20 @@ it('treats the searched city as the start of a name unless the search was exact'
         ->toBe('Matched on mailing address: TALLAHASSEE, FL 32312-0001');
 
     expect(matchNote('9000000002', ['city' => 'Tallahass', 'exact' => '1']))->toBeNull();
+});
+
+it('explains an exact search too, comparing the whole city', function () {
+    expect(matchNote('9000000002', ['city' => 'Tallahassee', 'exact' => '1']))
+        ->toBe('Matched on mailing address: TALLAHASSEE, FL 32312-0001');
+});
+
+it('has no note when the provider has no other address to match', function () {
+    // Only a primary practice address: no mailing address, no secondary locations.
+    $provider = Provider::fromApi([
+        'number' => '9000000099',
+        'enumeration_type' => 'NPI-1',
+        'addresses' => [['address_purpose' => 'LOCATION', 'city' => 'CRAWFORDVILLE', 'state' => 'FL']],
+    ]);
+
+    expect(MatchNote::for($provider, SearchCriteria::fromArray(['city' => 'Tallahassee'])))->toBeNull();
 });

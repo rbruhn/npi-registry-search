@@ -29,19 +29,19 @@ readonly class Endpoint
      */
     public static function fromApi(array $endpoint): self
     {
-        $use = Provider::value($endpoint['useDescription'] ?? null) ?? Provider::value($endpoint['use'] ?? null);
+        $use = ApiValue::from($endpoint['useDescription'] ?? null) ?? ApiValue::from($endpoint['use'] ?? null);
         if (($endpoint['use'] ?? null) === 'OTHER') {
-            $use = Provider::value($endpoint['useOtherDescription'] ?? null) ?? $use;
+            $use = ApiValue::from($endpoint['useOtherDescription'] ?? null) ?? $use;
         }
 
         // A bare "Other" says nothing, so its specific description is shown instead.
-        $contentType = Provider::value($endpoint['contentTypeDescription'] ?? null) ?? Provider::value($endpoint['contentType'] ?? null);
+        $contentType = ApiValue::from($endpoint['contentTypeDescription'] ?? null) ?? ApiValue::from($endpoint['contentType'] ?? null);
         if (($endpoint['contentType'] ?? null) === 'OTHER') {
-            $contentType = Provider::value($endpoint['contentOtherDescription'] ?? null) ?? $contentType;
+            $contentType = ApiValue::from($endpoint['contentOtherDescription'] ?? null) ?? $contentType;
         }
 
         $affiliation = match ($endpoint['affiliation'] ?? null) {
-            'Y' => Provider::value($endpoint['affiliationName'] ?? null) ?? 'Yes',
+            'Y' => ApiValue::from($endpoint['affiliationName'] ?? null) ?? 'Yes',
             'N' => 'No',
             default => null,
         };
@@ -50,9 +50,9 @@ readonly class Endpoint
         $location = implode(', ', array_filter([...$address->lines, $address->cityStateZip]));
 
         return new self(
-            type: Provider::value($endpoint['endpointTypeDescription'] ?? null) ?? Provider::value($endpoint['endpointType'] ?? null),
-            endpoint: Provider::value($endpoint['endpoint'] ?? null),
-            description: Provider::value($endpoint['endpointDescription'] ?? null),
+            type: ApiValue::from($endpoint['endpointTypeDescription'] ?? null) ?? ApiValue::from($endpoint['endpointType'] ?? null),
+            endpoint: ApiValue::from($endpoint['endpoint'] ?? null),
+            description: ApiValue::from($endpoint['endpointDescription'] ?? null),
             use: $use,
             contentType: $contentType,
             affiliation: $affiliation,

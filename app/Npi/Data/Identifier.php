@@ -24,17 +24,17 @@ readonly class Identifier
      */
     public static function fromApi(array $identifier): ?self
     {
-        $number = Provider::value($identifier['identifier'] ?? null);
+        $number = ApiValue::from($identifier['identifier'] ?? null);
 
         if ($number === null) {
             return null;
         }
 
         return new self(
-            issuer: Provider::value($identifier['issuer'] ?? null)
-                ?? Provider::value($identifier['desc'] ?? null)
-                ?? Provider::value($identifier['code'] ?? null),
-            state: Provider::value($identifier['state'] ?? null),
+            issuer: ApiValue::from($identifier['issuer'] ?? null)
+                ?? ApiValue::from($identifier['desc'] ?? null)
+                ?? ApiValue::from($identifier['code'] ?? null),
+            state: ApiValue::from($identifier['state'] ?? null),
             number: $number,
         );
     }
