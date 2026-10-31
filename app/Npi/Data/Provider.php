@@ -14,6 +14,14 @@ readonly class Provider
         public ?Address $mailingAddress = null,
         /** @var list<Address> */
         public array $secondaryAddresses = [],
+        public ?string $status = null,
+        public ?string $sex = null,
+        public ?string $soleProprietor = null,
+        public ?string $organizationSubpart = null,
+        public ?string $enumerationDate = null,
+        public ?string $lastUpdated = null,
+        public ?string $certificationDate = null,
+        public ?AuthorizedOfficial $authorizedOfficial = null,
     ) {}
 
     /**
@@ -57,6 +65,58 @@ readonly class Provider
                 Address::fromApi(...),
                 array_filter($result['practiceLocations'] ?? [], is_array(...)),
             )),
+            status: self::label($basic['status'] ?? null, ['A' => 'Active']),
+            sex: $isOrganization ? null : self::label($basic['sex'] ?? null, ['M' => 'Male', 'F' => 'Female']),
+            soleProprietor: $isOrganization ? null : self::label($basic['sole_proprietor'] ?? null, self::YES_NO),
+            organizationSubpart: $isOrganization ? self::label($basic['organizational_subpart'] ?? null, self::YES_NO) : null,
+            enumerationDate: self::value($basic['enumeration_date'] ?? null),
+            lastUpdated: self::value($basic['last_updated'] ?? null),
+            certificationDate: self::value($basic['certification_date'] ?? null),
+            authorizedOfficial: $isOrganization ? self::authorizedOfficial($basic) : null,
+        );
+    }
+
+    private const YES_NO = ['YES' => 'Yes', 'NO' => 'No'];
+
+    /**
+     * Shows a code as a word. A code we don't recognize is shown as CMS sent
+     * it rather than guessed at.
+     *
+     * @param  array<string, string>  $labels
+     */
+    private static function label(mixed $code, array $labels): ?string
+    {
+        $code = self::value($code);
+
+        return $code === null ? null : ($labels[$code] ?? $code);
+    }
+
+    /**
+     * The organization's contact for its NPI record, shown as a labeled
+     * contact in the details, never as the provider's name.
+     *
+     * @param  array<string, mixed>  $basic
+     */
+    private static function authorizedOfficial(array $basic): ?AuthorizedOfficial
+    {
+        $name = self::joinNames([
+            $basic['authorized_official_name_prefix'] ?? null,
+            $basic['authorized_official_first_name'] ?? null,
+            $basic['authorized_official_middle_name'] ?? null,
+            $basic['authorized_official_last_name'] ?? null,
+            $basic['authorized_official_name_suffix'] ?? null,
+        ]);
+
+        if ($name === '') {
+            return null;
+        }
+
+        $credential = self::value($basic['authorized_official_credential'] ?? null);
+
+        return new AuthorizedOfficial(
+            name: $credential === null ? $name : $name.', '.$credential,
+            title: self::value($basic['authorized_official_title_or_position'] ?? null),
+            phone: Address::phone($basic['authorized_official_telephone_number'] ?? null),
         );
     }
 

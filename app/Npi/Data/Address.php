@@ -72,7 +72,7 @@ readonly class Address
      * Ten digits, however they're punctuated, are shown as 850-222-1963.
      * Anything else, such as an international number, is kept as given.
      */
-    private static function phone(mixed $phone): ?string
+    public static function phone(mixed $phone): ?string
     {
         $phone = Provider::value($phone);
         $digits = preg_replace('/\D/', '', (string) $phone);

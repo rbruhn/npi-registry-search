@@ -246,7 +246,11 @@ The values always come back in `FIELDS` order, whatever order the input used.
 Concerns:
 - **Placeholder values:** `"--"` is treated as empty everywhere.
   - **Why:** otherwise a name would show with a trailing "--", as in "JOHN SAMPLE --".
-- **Codes to labels:** `status` "A" becomes "Active", `sex` "M"/"F" becomes "Male"/"Female", and the enumeration type becomes "Individual" or "Organization".
+- **Codes to labels:** `status` "A" becomes "Active", `sex` "M"/"F" becomes "Male"/"Female", sole proprietor and organization subpart "YES"/"NO" become "Yes"/"No", and the enumeration type becomes "Individual" or "Organization".
+  - **An unknown code is shown as CMS sent it** (a status of "D", a sex of "X"), rather than guessed at.
+  - Sex and sole proprietor only apply to individuals; organization subpart and the authorized official only to organizations.
+- **Dates are shown as CMS gives them** (`2014-02-25`), the same format as the official provider page.
+- **Authorized official** (organizations): "prefix first middle last suffix, credential", title and phone, with the phone formatted like address phones. Shown as the organization's contact, never as the provider's name.
 - **Display name by type:** NPI-1 is "prefix first middle last suffix, credential" (the list shows it without the prefix). NPI-2 is `organization_name`. The authorized official is never shown as the provider's name, only as a labeled contact for organizations.
   - **Why:** organization records have no first or last name, but they do carry the official's name, which is easy to mistake for the provider's.
 - **Missing fields:** every field is optional in practice. Use null-safe defaults so one odd record can't break the list.
@@ -427,7 +431,7 @@ Concerns:
   - Individual and organization names. Done: middle name and credential ("DREW LEE TESTER, PharmD"), prefix only in the full name, the `"--"` suffix ignored, and an organization named by its organization name, not its authorized official.
   - Authorized official not used as the name.
   - `"--"` placeholders treated as empty.
-  - Status, sex and type codes become labels.
+  - Details fields (`tests/Unit/ProviderDetailsTest.php`). Done: codes as words, dates as given, certification date when present, organization subpart and authorized official, and unknown codes kept as given.
   - Match-note rules for each address type, including no note when the primary practice address matched.
   - Addresses picked by `address_purpose`. Done: mailing listed first, practice listed first, secondary only from `practiceLocations`, none when the list is empty, and a record with no addresses at all.
   - Primary taxonomy fallback.
