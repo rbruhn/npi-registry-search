@@ -200,7 +200,7 @@ it('does not send results per page to CMS', function () {
 // Exact matches only (PLAN.md, "Why one Exact matches only box"; D2). Without
 // it, text fields match by their start, like the official site's default.
 
-it('matches names, organization name, city and ZIP by their start unless exact', function () {
+it('matches last name, organization name, city and ZIP by their start unless exact', function () {
     $criteria = SearchCriteria::fromArray([
         'number' => '9000000001',
         'taxonomy_description' => 'pharm',
@@ -215,7 +215,7 @@ it('matches names, organization name, city and ZIP by their start unless exact',
     expect($criteria->toQuery())->toBe([
         'number' => '9000000001',
         'taxonomy_description' => 'pharm',
-        'first_name' => 'robert*',
+        'first_name' => 'robert',
         'last_name' => 'smith*',
         'organization_name' => 'walgreen*',
         'city' => 'Orange*',
@@ -231,6 +231,13 @@ it('leaves a value as typed when it cannot or need not take a *', function (arra
     'one character: the API needs 2 before a *' => [['last_name' => 'S', 'city' => 'Orange'], ['last_name' => 'S', 'city' => 'Orange*']],
     'a ZIP+4, already a whole ZIP' => [['postal_code' => '323041669'], ['postal_code' => '323041669']],
 ]);
+
+it('sends the first name as typed by default, so the API matches similar names and nicknames', function () {
+    // Sent as typed, the API's own matching finds ROBERT and BOBBY for ROB, like
+    // the official site's default; a * would switch that matching off.
+    expect(SearchCriteria::fromArray(['first_name' => 'rob', 'last_name' => 'smith'])->toQuery())
+        ->toBe(['first_name' => 'rob', 'last_name' => 'smith*']);
+});
 
 it('adds the * from 2 characters, the shortest the API allows before one', function () {
     expect(SearchCriteria::fromArray(['last_name' => 'sm'])->toQuery())->toBe(['last_name' => 'sm*']);
