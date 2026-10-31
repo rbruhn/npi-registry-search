@@ -27,6 +27,19 @@ readonly class SearchCriteria
     ];
 
     /**
+     * The fields that can be searched on their own. The rest only narrow a search.
+     */
+    public const SEARCHABLE_FIELDS = [
+        'number',
+        'taxonomy_description',
+        'first_name',
+        'last_name',
+        'organization_name',
+        'city',
+        'postal_code',
+    ];
+
+    /**
      * @param  array<string, string>  $values  Non-blank values, keyed by field, in FIELDS order.
      */
     private function __construct(private array $values) {}
@@ -100,14 +113,25 @@ readonly class SearchCriteria
             'number' => ['regex:/\A\d{10}\z/'],
             // The same lists that fill the form's dropdowns.
             'enumeration_type' => [Rule::in(array_keys(config('npi.provider_types')))],
-            'first_name' => self::nameRules(),
-            'last_name' => self::nameRules(),
-            'organization_name' => self::nameRules('@'),
+            // Person names and organization name can't be mixed (API error 13).
+            // The error goes on the field that doesn't fit the provider type.
+            'first_name' => [...self::nameRules(), 'prohibited_if:enumeration_type,NPI-2'],
+            'exact_first_name' => ['in:1'],
+            'last_name' => [...self::nameRules(), 'prohibited_if:enumeration_type,NPI-2'],
+            'organization_name' => [
+                ...self::nameRules('@'),
+                'prohibited_if:enumeration_type,NPI-1',
+                'prohibits:first_name,last_name',
+            ],
             'city' => self::nameRules(),
             'state' => [Rule::in(array_keys(config('npi.states')))],
             // 5 or 9 digits, or a trailing * wildcard after at least 2 digits.
             'postal_code' => ['regex:/\A(?:\d{5}|\d{9}|\d{2,}\*)\z/'],
             'address_purpose' => [Rule::in(array_keys(config('npi.address_purposes')))],
+            // The search as a whole needs at least one real field. State,
+            // provider type, address type and exact first name only narrow a
+            // search; the API rejects them on their own (errors 07, 09, 10).
+            'search' => ['required_without_all:'.implode(',', self::SEARCHABLE_FIELDS)],
         ];
     }
 

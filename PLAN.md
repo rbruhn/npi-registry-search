@@ -252,14 +252,19 @@ Concerns:
 So the rules mostly mirror CMS's own, for a better user experience, and the hostile-value tests are a cheap check that they really reject dangerous characters. They're not meant to be an exhaustive list of attacks.
 
 Concerns:
-- At least one real criterion: NPI, taxonomy, first name, last name, organization name, city or ZIP. State, provider type and address type don't count.
-- **No mixing types:**
-  - Organization name can't be combined with first or last name.
-  - Provider type Individual can't be combined with organization name.
-  - Provider type Organization can't be combined with first or last name.
+- **Where errors go:** a problem with the search as a whole is reported under the key `search` and shown at the top of the form. A conflict between fields is reported on the field the user should change, next to it.
+- **At least one real field:** NPI, taxonomy, first name, last name, organization name, city or ZIP (`SearchCriteria::SEARCHABLE_FIELDS`). State, provider type, address type and exact first name only narrow a search, alone or together.
+  - **Why:** the API rejects state, provider type and address type on their own (errors 07, 09, 10). Exact first name is a setting, not something to search by.
+  - Written with Laravel's built-in `required_without_all` on the `search` key.
+- **No mixing person and organization fields:**
+  - Organization name with a first or last name: error on organization name (`prohibits`).
+  - Provider type Individual with organization name: error on organization name (`prohibited_if`).
+  - Provider type Organization with a first or last name: error on that name field (`prohibited_if`). The provider type is the user's choice; the name is what doesn't fit it.
   - The form hides the fields that don't apply to the chosen provider type, and the server still validates.
   - **Why:** these combinations are API error 13. Hiding fields prevents most mistakes, and server validation catches the rest, because the browser can't be trusted.
-- **Exact first name** only applies with a first name that isn't a wildcard. It is disabled otherwise, and ignored on the server.
+  - **Why built-in rules:** `required_without_all`, `prohibits` and `prohibited_if` already say exactly this, so there's no custom validation code to maintain or explain.
+- **Exact first name:** its only valid value is `1`. It only applies with a first name that isn't a wildcard; otherwise it's not an error, it's simply left out when the query is built, and the form disables the box.
+  - **Why not an error:** the user did nothing wrong; the box just has nothing to apply to.
   - **Why the label:** the official site's "Exact Matches only" claims to apply to every field, but the API only documents the first-name alias switch. The label says what the box really does.
 - **NPI:** exactly 10 digits. No wildcard: the API only allows wildcards in names, cities and ZIP.
 - **ZIP:** 5 or 9 digits, or 2+ digits followed by `*` (the docs' example is "21*"). A ZIP+4 with a dash is accepted because `fromArray()` has already removed the dash.
@@ -381,7 +386,9 @@ Concerns:
   - Missing fields.
 - **Validation rules:**
   - Done: hostile values rejected in all four name and city fields; real names and places accepted; NPI exactly 10 digits; ZIP shapes, including wildcards and ZIP+4 with a dash; state, provider type and address type only from the config lists (every state checked).
-  - Still to come: at least one real criterion; state, provider type or address type alone; mixing individual and organization fields; exact first name.
+  - Done: at least one real field (each real field alone passes; state, provider type, address type and exact first name alone fail); mixing person and organization fields, with matching combinations accepted; exact first name only `1`, and accepted without a usable first name.
+  - The "accepts both provider types" test checks the types alongside a taxonomy, not a last name, since a last name now conflicts with Organization. The rejection of that combination has its own test.
+  - Still to come: taxonomy description has no rule yet.
 - **Search form:**
   - A valid search redirects to `/results` with the criteria in the URL and no API call of its own.
   - An invalid search stays on the form with the errors.

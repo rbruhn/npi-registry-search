@@ -78,6 +78,72 @@ it('rejects any other ZIP', function (string $zip) {
     'dash in the wrong place' => '323-04',
 ]);
 
+// Cross-field rules. An error about the search as a whole is reported under
+// "search"; a conflict between fields is reported on the conflicting field.
+
+it('requires at least one field', function () {
+    expect(errorsFor([]))->toHaveKey('search');
+});
+
+it('accepts any one real field on its own', function (string $field, string $value) {
+    expect(errorsFor([$field => $value]))->toBe([]);
+})->with([
+    'NPI' => ['number', '1104241314'],
+    'taxonomy' => ['taxonomy_description', 'pharmacist'],
+    'first name' => ['first_name', 'robert'],
+    'last name' => ['last_name', 'smith'],
+    'organization name' => ['organization_name', 'walgreen*'],
+    'city' => ['city', 'Tallahassee'],
+    'ZIP' => ['postal_code', '32304'],
+]);
+
+it('rejects state, provider type, address type and exact first name without a real field', function (array $input) {
+    expect(errorsFor($input))->toHaveKey('search');
+})->with([
+    'state alone' => [['state' => 'FL']],
+    'provider type alone' => [['enumeration_type' => 'NPI-1']],
+    'address type alone' => [['address_purpose' => 'PRIMARY']],
+    'exact first name alone' => [['exact_first_name' => '1']],
+    'all four together' => [['state' => 'FL', 'enumeration_type' => 'NPI-1', 'address_purpose' => 'PRIMARY', 'exact_first_name' => '1']],
+]);
+
+it('rejects organization name together with a person name', function (string $nameField) {
+    expect(errorsFor([$nameField => 'smith', 'organization_name' => 'walgreen*']))
+        ->toHaveKey('organization_name');
+})->with(['first_name', 'last_name']);
+
+it('rejects organization name when the provider type is Individual', function () {
+    expect(errorsFor(['enumeration_type' => 'NPI-1', 'organization_name' => 'walgreen*']))
+        ->toHaveKey('organization_name');
+});
+
+it('rejects a person name when the provider type is Organization', function (string $nameField) {
+    expect(errorsFor(['enumeration_type' => 'NPI-2', $nameField => 'smith']))
+        ->toHaveKey($nameField);
+})->with(['first_name', 'last_name']);
+
+it('accepts a provider type with the names that match it', function (array $input) {
+    expect(errorsFor($input))->toBe([]);
+})->with([
+    'Individual with last name' => [['enumeration_type' => 'NPI-1', 'last_name' => 'smith']],
+    'Organization with organization name' => [['enumeration_type' => 'NPI-2', 'organization_name' => 'walgreen*']],
+]);
+
+it('accepts exact first name with or without a usable first name', function (array $input) {
+    // Without a non-wildcard first name the checkbox has nothing to apply to,
+    // so it is ignored when the query is built, not treated as an error.
+    expect(errorsFor($input))->toBe([]);
+})->with([
+    'with a first name' => [['first_name' => 'robert', 'exact_first_name' => '1']],
+    'with a wildcard first name' => [['first_name' => 'rob*', 'exact_first_name' => '1']],
+    'with only a last name' => [['last_name' => 'smith', 'exact_first_name' => '1']],
+]);
+
+it('rejects any exact first name value other than 1', function () {
+    expect(errorsFor(['first_name' => 'robert', 'exact_first_name' => 'yes']))
+        ->toHaveKey('exact_first_name');
+});
+
 // The select fields are tested alongside a last name, since none of them
 // may be searched on its own.
 
@@ -97,7 +163,8 @@ it('rejects a state that is not on the list', function (string $state) {
 ]);
 
 it('accepts both provider types', function (string $type) {
-    expect(errorsFor(['last_name' => 'smith', 'enumeration_type' => $type]))->toBe([]);
+    // Taxonomy fits both types; a last name would conflict with Organization.
+    expect(errorsFor(['taxonomy_description' => 'pharmacist', 'enumeration_type' => $type]))->toBe([]);
 })->with(['NPI-1', 'NPI-2']);
 
 it('rejects any other provider type', function (string $type) {
