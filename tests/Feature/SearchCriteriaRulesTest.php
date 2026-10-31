@@ -35,6 +35,7 @@ it('rejects hostile values in name and city fields', function (string $field, st
     'null byte' => "smi\0th",
     'backslash' => 'smith\\jones',
     'pipe' => 'smith|jones',
+    'exclamation mark' => 'smith!',
     'percent' => 'smith%20jones',
     'wildcard in the middle' => 'sm*ith',
     'wildcard after one character' => 's*',

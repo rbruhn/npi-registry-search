@@ -386,6 +386,11 @@ Concerns:
   - `toArray()` round-trips through `fromArray()` to the same search.
   - `summary()` labels each field, shows codes as labels and the ZIP+4 with a dash, and adds "(exact)" only when it applies (Feature test, since the labels come from config).
   - The same search gives the same cache key however it was typed; a different search gives a different key; searches that send the same API query share a key.
+- **Mutation testing on SearchCriteria** (`vendor/bin/pest --mutate --everything`, Oct 30, 2026):
+  - Found one real gap: changing the extra characters in `nameRules()` could quietly allow `!` in names, and no test noticed. Fixed by adding `smith!` to the hostile-values dataset.
+  - **Accepted survivors:** removing or moving the `npi-search:` prefix in `cacheKey()`. The prefix only makes this app's keys easy to spot in the cache; Laravel's own cache prefix keeps apps apart (Redis is shared between sites here). Testing the exact key text would pin an implementation detail without protecting any behavior.
+  - The `FIELDS` and `SEARCHABLE_FIELDS` lists show as "uncovered": PHP evaluates constants when the class loads, so coverage can't attribute them to a test. They're tested in practice; removing a field breaks several tests.
+  - Every other mutation of `SearchCriteria` was caught.
 - **Service:**
   - Maps results.
   - `skip` is `(page - 1) × 50`, and the page is clamped to 1–24.
