@@ -46,6 +46,16 @@ it('keeps a straight apostrophe and straightens a curly one', function () {
         ->toBe(['last_name' => "O'Conner"]);
 });
 
+it('drops the dash from a ZIP+4, since the API takes digits only', function () {
+    expect(SearchCriteria::fromArray(['postal_code' => '32304-1669'])->toArray())
+        ->toBe(['postal_code' => '323041669']);
+});
+
+it('leaves a dash anywhere else in a ZIP for validation to reject', function () {
+    expect(SearchCriteria::fromArray(['postal_code' => '323-04'])->toArray())
+        ->toBe(['postal_code' => '323-04']);
+});
+
 it('ignores a field given as an array instead of failing', function () {
     // A hand-edited URL such as /results?last_name[]=smith&city=Tallahassee
     $criteria = SearchCriteria::fromArray([

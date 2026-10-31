@@ -49,6 +49,11 @@ readonly class SearchCriteria
 
             $value = trim(self::toAscii($input[$field]));
 
+            // ZIP+4 is usually typed with a dash; the API takes digits only.
+            if ($field === 'postal_code') {
+                $value = preg_replace('/\A(\d{5})-(\d{4})\z/', '$1$2', $value);
+            }
+
             if ($value !== '') {
                 $values[$field] = $value;
             }
@@ -85,10 +90,13 @@ readonly class SearchCriteria
     public static function rules(): array
     {
         return [
+            'number' => ['regex:/\A\d{10}\z/'],
             'first_name' => self::nameRules(),
             'last_name' => self::nameRules(),
             'organization_name' => self::nameRules('@'),
             'city' => self::nameRules(),
+            // 5 or 9 digits, or a trailing * wildcard after at least 2 digits.
+            'postal_code' => ['regex:/\A(?:\d{5}|\d{9}|\d{2,}\*)\z/'],
         ];
     }
 

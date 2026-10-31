@@ -41,6 +41,43 @@ it('rejects hostile values in name and city fields', function (string $field, st
     'over 100 characters' => str_repeat('a', 101),
 ]);
 
+it('accepts an NPI of exactly 10 digits', function () {
+    expect(errorsFor(['number' => '1104241314']))->toBe([]);
+});
+
+it('rejects an NPI that is not exactly 10 digits', function (string $number) {
+    expect(errorsFor(['number' => $number]))->toHaveKey('number');
+})->with([
+    '9 digits' => '110424131',
+    '11 digits' => '11042413145',
+    'letter' => '11042413a4',
+    'space inside' => '11042 41314',
+    'wildcard' => '110424*',
+]);
+
+it('accepts a 5 or 9 digit ZIP, or 2 or more digits followed by *', function (string $zip) {
+    expect(errorsFor(['postal_code' => $zip]))->toBe([]);
+})->with([
+    '5 digits' => '32304',
+    '9 digits' => '323041669',
+    'ZIP+4 with a dash' => '32304-1669',
+    '2 digits and wildcard' => '32*',
+    '3 digits and wildcard' => '323*',
+]);
+
+it('rejects any other ZIP', function (string $zip) {
+    expect(errorsFor(['postal_code' => $zip]))->toHaveKey('postal_code');
+})->with([
+    '4 digits' => '3230',
+    '6 digits' => '323041',
+    '7 digits' => '3230416',
+    'letter' => '32a04',
+    'wildcard after 1 digit' => '3*',
+    'wildcard alone' => '*',
+    'wildcard in the middle' => '32*04',
+    'dash in the wrong place' => '323-04',
+]);
+
 it('accepts real names and places', function (string $field, string $value) {
     expect(errorsFor([$field => $value]))->toBe([]);
 })->with([
