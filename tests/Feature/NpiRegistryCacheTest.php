@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 
+covers(NpiRegistry::class);
+
 // CMS limits queries per hour, and Previous, refresh, Back and expanding a
 // row all re-render the results, so each search and page is cached for an
 // hour. The data is public and CMS refreshes it daily.

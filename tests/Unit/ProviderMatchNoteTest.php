@@ -3,6 +3,8 @@
 use App\Npi\Data\Provider;
 use App\Npi\Data\SearchCriteria;
 
+covers(Provider::class);
+
 // The note under the primary practice address when the search matched a
 // different address. Fake records from tallahassee-pharmacists-anonymized.json:
 //   9000000002 MARY JO EXAMPLE: mailing TALLAHASSEE FL 32312-0001,

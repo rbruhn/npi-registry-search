@@ -3,6 +3,8 @@
 use App\Npi\Data\Address;
 use App\Npi\Data\Provider;
 
+covers(Address::class);
+
 it('formats a U.S. address for display', function () {
     // MARY JO EXAMPLE's practice address: postal_code 323270002, phone and
     // fax already dashed, country United States.

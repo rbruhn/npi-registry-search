@@ -1,7 +1,12 @@
 <?php
 
 use App\Npi\Data\Endpoint;
+use App\Npi\Data\Identifier;
+use App\Npi\Data\OtherName;
 use App\Npi\Data\Provider;
+use App\Npi\Data\Taxonomy;
+
+covers(Provider::class, Taxonomy::class, OtherName::class, Endpoint::class, Identifier::class);
 
 // The details panel's lists. SAMPLE HOSPICE CARE INC is a hand-made fake
 // record using the field names and quirks seen in real API responses: its
@@ -132,4 +137,53 @@ it('has no other names or endpoints when the record has none', function () {
 
     expect($provider->otherNames)->toBe([])
         ->and($provider->endpoints)->toBe([]);
+});
+
+// Other identifiers. About 5,600 real records had none (PLAN.md, A10), so these
+// records are hand-made, with the field names the API page documents
+// (identifier, code, desc, state, issuer). How CMS spells desc is a guess; the
+// code only falls back to it.
+
+function withIdentifiers(array $identifiers): Provider
+{
+    return Provider::fromApi(['number' => '9000000099', 'enumeration_type' => 'NPI-1', 'identifiers' => $identifiers]);
+}
+
+it('lists other identifiers with their issuer, state and number, in CMS order', function () {
+    $identifiers = withIdentifiers([
+        ['code' => '05', 'desc' => 'MEDICAID', 'identifier' => 'TEST55501', 'state' => 'FL', 'issuer' => ''],
+        ['code' => '01', 'desc' => 'OTHER', 'identifier' => 'TEST55502', 'state' => 'GA', 'issuer' => 'SAMPLE HEALTH PLAN'],
+    ])->identifiers;
+
+    expect($identifiers)->toHaveCount(2)
+        ->and($identifiers[0]->issuer)->toBe('MEDICAID')
+        ->and($identifiers[0]->state)->toBe('FL')
+        ->and($identifiers[0]->number)->toBe('TEST55501')
+        ->and($identifiers[1]->issuer)->toBe('SAMPLE HEALTH PLAN')
+        ->and($identifiers[1]->state)->toBe('GA')
+        ->and($identifiers[1]->number)->toBe('TEST55502');
+});
+
+it('falls back to the type code when an identifier has no issuer or description', function () {
+    $identifier = withIdentifiers([['code' => '05', 'desc' => '--', 'identifier' => 'TEST55503']])->identifiers[0];
+
+    expect($identifier->issuer)->toBe('05')
+        ->and($identifier->state)->toBeNull()
+        ->and($identifier->number)->toBe('TEST55503');
+});
+
+it('skips identifiers without a number and entries that are not objects', function () {
+    $identifiers = withIdentifiers([
+        ['code' => '05', 'desc' => 'MEDICAID', 'identifier' => '--', 'state' => 'FL'],
+        ['code' => '05', 'desc' => 'MEDICAID', 'state' => 'FL'],
+        'TEST55504',
+        ['code' => '05', 'desc' => 'MEDICAID', 'identifier' => 'TEST55505', 'state' => 'FL'],
+    ])->identifiers;
+
+    expect($identifiers)->toHaveCount(1)
+        ->and($identifiers[0]->number)->toBe('TEST55505');
+});
+
+it('has no other identifiers when the list is empty, as in every real record checked', function () {
+    expect(Provider::fromApi(npiFixtureRecord('9000000001'))->identifiers)->toBe([]);
 });

@@ -1,7 +1,12 @@
 <?php
 
 use App\Npi\Data\SearchCriteria;
+use App\Npi\Rules\NpiNumber;
+use App\Npi\Rules\SearchText;
+use App\Npi\Rules\ZipCode;
 use Illuminate\Support\Facades\Validator;
+
+covers(SearchCriteria::class, NpiNumber::class, SearchText::class, ZipCode::class);
 
 /**
  * Validation errors for raw input, the same way the pages will check it:

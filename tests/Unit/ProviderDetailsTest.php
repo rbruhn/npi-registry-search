@@ -1,6 +1,9 @@
 <?php
 
+use App\Npi\Data\AuthorizedOfficial;
 use App\Npi\Data\Provider;
+
+covers(Provider::class, AuthorizedOfficial::class);
 
 // The details panel's fields, on fake records with the real API's structure,
 // from tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json.
