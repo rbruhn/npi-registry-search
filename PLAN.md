@@ -263,7 +263,12 @@ Concerns:
     - Any or Any practice location: the first secondary location that matches, then (for Any only) the mailing address.
   - **Why:** the search may have matched a secondary or mailing address. The official site always shows the primary practice address, which is correct, but then nothing in the row shows why the provider matched (a Tallahassee search shows an address in Crawfordville). Keeping the column as the primary practice address keeps its header true, and the note explains the match.
 - **Primary taxonomy:** the one with `primary: true`, falling back to the first.
-- **Formatting:** a 9-digit ZIP is shown as `32304-1669`.
+- **Formatting** (`Address`):
+  - A 9-digit ZIP is shown as `32304-1669`; anything else (a 5-digit ZIP, a foreign postal code like `M5V 2T6`) is kept as given.
+  - One display line, `CRAWFORDVILLE, FL 32327-0706`, for the list and the details.
+  - Phone and fax: exactly 10 digits, however punctuated (`8502221963`, `(850) 222-1964`), become `850-222-1963`. Anything else, such as an international number, is kept as given rather than guessed at.
+  - **Country only outside the U.S.,** like a mailing label. We don't search by country, but a provider can still have a foreign address (the API returns them for `country_code=CA`).
+  - **Map link to Google Maps,** opening in a new tab. The official provider page's "View Map" also goes to Google Maps, after a "you are leaving this site" dialog; ours opens in a new tab, like our other outside links, so no dialog is needed.
 
 ### 4. Search validation (`SearchCriteria::rules()`, used by both pages)
 
@@ -422,7 +427,7 @@ Concerns:
   - Match-note rules for each address type, including no note when the primary practice address matched.
   - Addresses picked by `address_purpose`. Done: mailing listed first (Rita Abarbanel), practice listed first (George Abdo), secondary only from `practiceLocations` (George Armet), none when the list is empty, and a record with no addresses at all.
   - Primary taxonomy fallback.
-  - ZIP formatting.
+  - Address formatting (`tests/Unit/AddressTest.php`). Done: ZIP+4 dash, the display line, phone and fax dashes, no fax, the Google Maps link, a 5-digit ZIP, and a foreign address.
   - Missing fields.
 - **Validation rules:**
   - Done: hostile values rejected in all four name and city fields; real names and places accepted; NPI exactly 10 digits; ZIP shapes, including wildcards and ZIP+4 with a dash; state, provider type and address type only from the config lists (every state checked).
