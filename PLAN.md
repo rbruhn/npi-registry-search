@@ -193,6 +193,16 @@ The official site doesn't use the public API (S7): its search posts to an intern
 - **How it was caught:** mutation testing.
 - **The fix:** `smith!` was added to the hostile-values tests. Smaller gaps found the same way are listed under Testing.
 
+**B4. The exact checkbox did only part of what the official one does. Fixed.**
+- **What happened:** the app's "Exact first name" only turned first-name nicknames off. The official site's checkbox decides, for every text field, whether it must match in full or only by its start, so the app's results matched the official site with Exact checked, not its default.
+- **How it was caught:** comparing the official site's results with the app's (KYLIE + City Orange: 14 there by default, 6 in the app), then testing partial values (KYLI, SMIT, WALGREEN, Tallahass) against the official site's own search with Exact on and off.
+- **The fix:** "Exact matches only" (D2), unchecked by default like the official site's. Its results now match the official site's in both modes, apart from D3.
+
+**B5. A sample was stated as a fact. Fixed.**
+- **What happened:** PLAN.md said `identifiers` is always empty, from 2,069 records in ten searches, and the app left the field out on that basis.
+- **How it was caught:** questioning the claim.
+- **The fix:** about 5,600 records from 30 searches checked, aimed at the likeliest providers; A10 now says it's a sample, not proof; and the details panel shows other identifiers when a record has them.
+
 Laravel 13, Livewire 4, Tailwind 4, Pest 5. A search page (`/`) and a results page (`/results`) for the CMS NPI Registry, laid out like the official registry's search and results pages.
 
 **Why this stack:** BetterRX's own stack is Laravel and Livewire, and the spec gives a bonus for a Laravel backend. Livewire keeps every call to the NPI API on the server, which the spec requires, without building a separate JSON API for a JavaScript front end. Pest is the test runner I use day to day.
