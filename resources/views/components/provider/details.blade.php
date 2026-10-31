@@ -9,7 +9,7 @@
         'Enumeration date' => $provider->enumerationDate,
         'Last updated' => $provider->lastUpdated,
         'Certification date' => $provider->certificationDate,
-        'Type' => $provider->typeLabel,
+        'Type' => $provider->type,
         'Sole proprietor' => $provider->soleProprietor,
         'Organization subpart' => $provider->organizationSubpart,
         'Sex' => $provider->sex,
@@ -47,13 +47,13 @@
     <x-provider.section title="Addresses">
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             @if ($provider->primaryAddress)
-                <x-provider.address :address="$provider->primaryAddress" />
+                <x-provider.address label="Primary practice location" :address="$provider->primaryAddress" />
             @endif
             @if ($provider->mailingAddress)
-                <x-provider.address :address="$provider->mailingAddress" />
+                <x-provider.address label="Mailing address" :address="$provider->mailingAddress" />
             @endif
             @foreach ($provider->secondaryAddresses as $address)
-                <x-provider.address :address="$address" />
+                <x-provider.address label="Secondary practice location" :address="$address" />
             @endforeach
         </div>
     </x-provider.section>
@@ -68,10 +68,6 @@
                 <li>{{ $other->name }} @if ($other->type)<span class="text-slate-500">({{ $other->type }})</span>@endif</li>
             @endforeach
         </ul>
-    </x-provider.section>
-
-    <x-provider.section title="Other identifiers" :show="count($provider->identifiers) > 0">
-        <x-provider.identifiers :identifiers="$provider->identifiers" />
     </x-provider.section>
 
     <x-provider.section title="Health information exchange" :show="count($provider->endpoints) > 0">

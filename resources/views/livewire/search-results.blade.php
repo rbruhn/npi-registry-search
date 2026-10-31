@@ -1,8 +1,35 @@
 <div>
-    <x-search.summary :summary="$this->summary()" :criteria="$criteria" />
+    <x-search.summary :summary="$search->summary()" :criteria="$criteria" />
 
     <section id="results" class="mt-6 scroll-mt-4" aria-labelledby="results-heading">
-        @if (count($this->providers) === 0)
+        @if (! $isValidSearch)
+            <x-alert type="error">
+                <p class="font-medium">This isn't a search the NPI Registry can run.</p>
+                <ul class="mt-1 list-disc pl-5">
+                    @foreach ($errors->all() as $message)
+                        <li>{{ $message }}</li>
+                    @endforeach
+                </ul>
+                <a href="{{ route('search', $criteria) }}" wire:navigate class="mt-2 inline-block font-medium underline">Modify search</a>
+            </x-alert>
+        @elseif ($failure)
+            <x-alert type="error">
+                <p class="font-medium">{{ $failure }}</p>
+                @if ($cmsErrors)
+                    <ul class="mt-1 list-disc pl-5">
+                        @foreach ($cmsErrors as $message)
+                            <li>{{ $message }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+                <div class="mt-2 flex gap-4">
+                    @if ($page > 1)
+                        <button type="button" wire:click="previousPage" class="font-medium underline">Go back a page</button>
+                    @endif
+                    <a href="{{ route('search', $criteria) }}" wire:navigate class="font-medium underline">Modify search</a>
+                </div>
+            </x-alert>
+        @elseif (count($providers) === 0)
             <x-alert>
                 @if ($page > 1)
                     No more results. <button type="button" wire:click="previousPage" class="font-medium underline">Go back a page</button>
@@ -26,8 +53,11 @@
                 </div>
 
                 <ol class="divide-y divide-slate-200">
-                    @foreach ($this->providers as $provider)
-                        <x-provider.row :provider="$provider" :expanded="in_array($provider->npi, $expanded, true)" wire:key="provider-{{ $provider->npi }}" />
+                    @foreach ($providers as $provider)
+                        <x-provider.row :provider="$provider"
+                                        :match-note="$provider->matchNote($search)"
+                                        :expanded="in_array($provider->npi, $expanded, true)"
+                                        wire:key="provider-{{ $provider->npi }}" />
                     @endforeach
                 </ol>
             </div>

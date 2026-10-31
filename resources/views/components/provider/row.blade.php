@@ -1,5 +1,6 @@
 @props([
     'provider',
+    'matchNote' => null,
     'expanded' => false,
 ])
 
@@ -29,7 +30,7 @@
 
         <div>
             <span class="{{ $label }}">Type</span>
-            <p class="text-slate-700">{{ $provider->typeLabel }}</p>
+            <p class="text-slate-700">{{ $provider->type }}</p>
         </div>
 
         <div class="col-span-2 lg:col-span-1">
@@ -44,19 +45,19 @@
             @else
                 <p class="text-slate-400">Not listed</p>
             @endif
-            @if ($provider->matchNote)
-                <p class="mt-1 text-xs text-amber-800">{{ $provider->matchNote }}</p>
+            @if ($matchNote)
+                <p class="mt-1 text-xs text-amber-800">{{ $matchNote }}</p>
             @endif
         </div>
 
         <div>
             <span class="{{ $label }}">Phone</span>
-            <p class="text-slate-700">{{ $provider->phone ?? '—' }}</p>
+            <p class="text-slate-700">{{ $provider->primaryAddress?->phone ?? '—' }}</p>
         </div>
 
         <div>
             <span class="{{ $label }}">Primary taxonomy</span>
-            <p class="text-slate-700">{{ $provider->primaryTaxonomy?->desc ?? '—' }}</p>
+            <p class="text-slate-700">{{ $provider->primaryTaxonomy?->description ?? '—' }}</p>
         </div>
     </div>
 

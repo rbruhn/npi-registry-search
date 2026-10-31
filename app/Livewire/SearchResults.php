@@ -2,52 +2,76 @@
 
 namespace App\Livewire;
 
-use App\Support\PrototypeProviders;
-use Livewire\Attributes\Computed;
+use App\Npi\Data\Provider;
+use App\Npi\Data\SearchCriteria;
+use App\Npi\NpiRegistry;
+use App\Npi\NpiRegistryException;
+use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
+/**
+ * The results page (/results). The search comes from the URL, is validated
+ * like the form, and runs through NpiRegistry, 50 providers per page.
+ */
 #[Title('Results')]
 class SearchResults extends Component
 {
-    public const PER_PAGE = 50;
-
-    public const MAX_PAGE = 24;
-
     /**
-     * Prototype: the criteria straight from the query string.
-     * The test-first build replaces this with a #[Locked] SearchCriteria.
+     * The cleaned-up search from the URL. Locked: Livewire rejects any later
+     * request from the browser that tries to change it, so Previous and Next
+     * can only page through the search that's on screen.
      *
      * @var array<string, string>
      */
+    #[Locked]
     public array $criteria = [];
 
+    /**
+     * Whether the URL held a valid search. When it didn't, the page shows the
+     * errors and never calls CMS.
+     */
+    #[Locked]
+    public bool $isValidSearch = false;
+
+    /**
+     * In the URL, with a browser history entry for each page, so Back goes to
+     * the previous page. Never trusted: clamped to 1-24 wherever it's used.
+     */
     #[Url(history: true, except: 1)]
     public int $page = 1;
 
-    /** @var list<string> */
+    /**
+     * The NPIs whose details are open. Only NPIs on the current page are
+     * accepted, and the list is cleared on every page change.
+     *
+     * @var list<string>
+     */
     public array $expanded = [];
+
+    /**
+     * This request's page of results, loaded once. Private, so it's never sent
+     * to the browser: the providers come from NpiRegistry's cache on each request.
+     *
+     * @var array{providers: list<Provider>, failure: ?string, errors: list<string>}|null
+     */
+    private ?array $results = null;
 
     public function mount(): void
     {
-        $this->criteria = array_filter(
-            request()->only([
-                'number', 'enumeration_type', 'taxonomy_description', 'first_name', 'exact_first_name',
-                'last_name', 'organization_name', 'city', 'state', 'postal_code', 'address_purpose',
-            ]),
-            fn ($value) => is_string($value) && $value !== '',
-        );
-        $this->page = max(1, min(self::MAX_PAGE, $this->page));
-    }
+        $validator = SearchCriteria::validator(request()->query());
 
-    /**
-     * @return list<object>
-     */
-    #[Computed]
-    public function providers(): array
-    {
-        return PrototypeProviders::page($this->criteria['city'] ?? null);
+        $this->criteria = SearchCriteria::fromArray(request()->query())->toArray();
+        $this->isValidSearch = $validator->passes();
+        $this->page = $this->clampedPage($this->page);
+
+        foreach ($validator->errors()->messages() as $field => $messages) {
+            foreach ($messages as $message) {
+                $this->addError($field, $message);
+            }
+        }
     }
 
     public function nextPage(): void
@@ -60,9 +84,16 @@ class SearchResults extends Component
         $this->goToPage($this->page - 1);
     }
 
+    /**
+     * Opens or closes one provider's details. The details come from the page
+     * already loaded, so this never calls CMS. An NPI that isn't on the page
+     * (a tampered request) is ignored.
+     */
     public function toggleProvider(string $npi): void
     {
-        if (! collect($this->providers)->contains('npi', $npi)) {
+        $onThisPage = array_column($this->results()['providers'], 'npi');
+
+        if (! in_array($npi, $onThisPage, true)) {
             return;
         }
 
@@ -71,61 +102,62 @@ class SearchResults extends Component
             : [...$this->expanded, $npi];
     }
 
-    /**
-     * The search as label => value pairs for the summary line.
-     *
-     * @return array<string, string>
-     */
-    public function summary(): array
+    public function render(): View
     {
-        $labels = [
-            'number' => 'NPI',
-            'enumeration_type' => 'Type',
-            'taxonomy_description' => 'Taxonomy',
-            'first_name' => 'First name',
-            'last_name' => 'Last name',
-            'organization_name' => 'Organization',
-            'city' => 'City',
-            'state' => 'State',
-            'postal_code' => 'ZIP',
-            'address_purpose' => 'Address type',
-        ];
+        $page = $this->clampedPage($this->page);
+        $results = $this->results();
+        $count = count($results['providers']);
 
-        $summary = [];
-        foreach ($labels as $key => $label) {
-            if (isset($this->criteria[$key])) {
-                $summary[$label] = match ($key) {
-                    'enumeration_type' => config('npi.provider_types')[$this->criteria[$key]] ?? $this->criteria[$key],
-                    'address_purpose' => config('npi.address_purposes')[$this->criteria[$key]] ?? $this->criteria[$key],
-                    default => $this->criteria[$key],
-                };
-            }
-        }
-
-        if (isset($this->criteria['exact_first_name'], $this->criteria['first_name'])) {
-            $summary['First name'] .= ' (exact)';
-        }
-
-        return $summary;
+        return view('livewire.search-results', [
+            'search' => SearchCriteria::fromArray($this->criteria),
+            'providers' => $results['providers'],
+            'failure' => $results['failure'],
+            'cmsErrors' => $results['errors'],
+            'from' => $count > 0 ? ($page - 1) * NpiRegistry::PER_PAGE + 1 : 0,
+            'to' => ($page - 1) * NpiRegistry::PER_PAGE + $count,
+            'hasPrevious' => $page > 1,
+            // There's no total count, so a full page is the only sign there may be more.
+            'hasNext' => $count === NpiRegistry::PER_PAGE && $page < NpiRegistry::MAX_PAGE,
+            'capped' => $page === NpiRegistry::MAX_PAGE,
+        ]);
     }
 
     private function goToPage(int $page): void
     {
-        $this->page = max(1, min(self::MAX_PAGE, $page));
+        $this->page = $this->clampedPage($page);
         $this->expanded = [];
+        $this->results = null;
         $this->js("document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' })");
     }
 
-    public function render()
+    private function clampedPage(int $page): int
     {
-        $count = count($this->providers);
+        return max(1, min(NpiRegistry::MAX_PAGE, $page));
+    }
 
-        return view('livewire.search-results', [
-            'from' => $count ? ($this->page - 1) * self::PER_PAGE + 1 : 0,
-            'to' => ($this->page - 1) * self::PER_PAGE + $count,
-            'hasPrevious' => $this->page > 1,
-            'hasNext' => $count === self::PER_PAGE && $this->page < self::MAX_PAGE,
-            'capped' => $this->page === self::MAX_PAGE,
-        ]);
+    /**
+     * @return array{providers: list<Provider>, failure: ?string, errors: list<string>}
+     */
+    private function results(): array
+    {
+        if ($this->results !== null) {
+            return $this->results;
+        }
+
+        if (! $this->isValidSearch) {
+            return $this->results = ['providers' => [], 'failure' => null, 'errors' => []];
+        }
+
+        try {
+            $providers = app(NpiRegistry::class)->search(SearchCriteria::fromArray($this->criteria), $this->clampedPage($this->page));
+
+            return $this->results = ['providers' => $providers, 'failure' => null, 'errors' => []];
+        } catch (NpiRegistryException $exception) {
+            return $this->results = [
+                'providers' => [],
+                'failure' => $exception->getMessage(),
+                'errors' => array_merge(...array_values($exception->errors)),
+            ];
+        }
     }
 }

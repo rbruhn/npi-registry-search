@@ -184,7 +184,7 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 ## Steps and their security, data-integrity and failure concerns
 
 **Where the code lives:** everything that talks to CMS or holds its data is in one feature folder, `app/Npi/`: the `NpiRegistry` service and its exception at the top, and the readonly value classes `SearchCriteria` and `Provider` in `app/Npi/Data/`. The Livewire pages are in `app/Livewire/`.
-- **Why:** it's the same layout as WeDigBio Reports' `app/Ingestion/` (with `Data/` for readonly classes), and it shows the app's shape at a glance: the UI in one place, the API in another.
+- **Why:** a feature folder keeps everything about the NPI API together (with `Data/` for the readonly classes and `Rules/` for the validation rules), and it shows the app's shape at a glance: the UI in one place, the API in another.
 
 ### 1. `NpiRegistry` service (`app/Npi/NpiRegistry.php`)
 
@@ -378,14 +378,14 @@ Concerns:
 
 ### 6. `SearchResults` Livewire page component (`/results`)
 
-- `mount()`: build `SearchCriteria::fromArray()` from the query string and validate it. If it's invalid, render the errors and a Modify search link, and stop. No call to CMS.
+- `mount()`: validates the query string with `SearchCriteria::validator()` (the same rules and wording as the form) and keeps the cleaned criteria. If it's invalid, the page shows the errors and a Modify search link, and never calls CMS. Values that aren't search fields (`limit`, `skip`) are ignored.
 - The criteria are a `#[Locked]` public property.
   - **Why:** the criteria only come from the URL on page load. `#[Locked]` makes Livewire reject any later request from the browser that tries to change them, so Previous and Next can only ever page through the search that's on screen.
 - `page` uses `#[Url(history: true)]` and is clamped to 1–24 on every render.
   - **Why `history: true`:** by default `#[Url]` replaces the browser history entry, so Back would skip past every page. With `history: true`, each page change adds an entry, so Back goes to the previous page.
   - **Why clamp on every render:** the page can come from the URL or from a tampered request, so it's never trusted.
 - `nextPage()` and `previousPage()`: change `page` by one within 1–24.
-- `render()`: fetch the current page of providers through the service (from cache when possible) and pass the rows to the view as a computed property.
+- `render()`: fetches the current page through `NpiRegistry` (from its cache when possible) and passes the providers to the view. They're loaded into a private property, once per request, so they're never sent to the browser.
 - `toggleProvider($npi)`: open or close one provider's details. Open NPIs are kept in a small public array, `$expanded`.
 
 Concerns:
@@ -403,8 +403,11 @@ Concerns:
 - **After a page change,** scroll to the top of the results.
 - **Loading states:** Previous and Next show a loading state (`wire:loading`) and are disabled while a request runs.
   - **Why:** prevents double-clicks from firing duplicate requests against the rate limit.
-- **Errors:** API failures show a friendly message with Previous (when past page 1) and Modify search still available.
-- **No results:** a clear "No providers found" message with Modify search.
+- **Errors:** an `NpiRegistryException` shows its friendly message, plus CMS's own messages about the search when there are any (e.g. "No specialty matches that description."), with Previous (when past page 1) and Modify search still available.
+- **No results:** "No providers found" with Modify search on page 1; "No more results" with Go back a page on a later page.
+- **The match note** under each row comes from `Provider::matchNote()` with the search on screen.
+- **The view reads only the real classes:** the prototype's temporary `PrototypeProviders` and its city-only match note are deleted, and so is the identifiers table (the API never fills it).
+- **Checked in a browser against the real API** (Oct 31, 2026): 50 rows, the summary in words, match notes on 10 rows; Next added `page=2` to the address bar, and the browser's Back button returned to page 1. Those last two are `#[Url(history: true)]` at work, which server-side tests can't see.
 
 ### 7. UI
 
@@ -516,21 +519,14 @@ Concerns:
   - `/?…` fills the form in, cleaned the same way; unknown and non-text values are ignored; a `<script>` in the URL comes out escaped; Clear resets every field and error.
   - Seven of these tests passed before the code was written, because the prototype already had that behavior. Mutation testing confirmed they catch a broken version, and found two gaps (stale errors, More filters opening), now covered.
   - **Accepted mutation survivors:** the properties' defaults and `#[Url]` settings ("uncovered" for the same class-loading reason as constants; the defaults are replaced in `mount()`, and `except:` only affects the address bar in the browser); `navigate: true` on the redirect (a smoother page switch in the browser, same target); a missing exact first name in the URL (unchecked either way).
-- **Results page:**
-  - Shows 50 with the right "Results" heading and the search summary.
-  - A hand-edited URL with valid criteria runs that search; with invalid criteria it shows the errors and makes no API call.
-  - Unknown URL parameters are ignored.
-  - Next fetches page 2 on the first click.
-  - Previous returns to page 1 without a new API call.
-  - Next is hidden on a short page and on page 24.
-  - A tampered page number (URL or request) is clamped.
-  - A request that tries to change the locked criteria is rejected.
-  - An API error shows a friendly message with Modify search.
-  - Toggling a row opens its details without an API call, and toggling again closes them.
-  - Several rows can be open at once.
-  - An NPI that isn't on the current page is ignored.
-  - Open rows are cleared on a page change.
-  - Empty detail sections are hidden.
+- **Results page** (`tests/Feature/SearchResultsTest.php`). Done:
+  - Searches with the URL's criteria and shows 50 with the right heading and the summary in words; ignores non-search URL values; an invalid URL shows the errors with Modify search and makes no call to CMS; a request that tries to change the locked criteria is rejected.
+  - The page from the URL (and clamped to 1–24); Next and Previous, one page at a time, with page 1 coming back from the cache; no going before 1 or past 24; Next only after a full page and before page 24 ("maximum 1,200" there); Previous disabled on page 1 only; a short page; "No providers found" and "No more results"; a scroll to the results after a page change.
+  - Expanding a row shows its details without calling CMS; several rows can be open at once; a foreign NPI is ignored; open rows close on a page change; the match note appears.
+  - CMS failures and CMS's own errors about the search show their friendly messages.
+  - Search text from the URL comes out escaped; Modify search links to the form with the same search.
+  - Seven tests passed before the code was written, on prototype behavior. Mutation testing confirmed they catch a broken version and found four gaps (Previous going back exactly one page, several open rows, Previous disabled on page 1, the scroll), now covered.
+  - **Accepted mutation survivors:** the "from" number on an empty page (never shown; the empty message is); remembering the page within one request (without it the second load comes from the cache, so no extra call); the properties' defaults and `#[Url]` settings ("uncovered" for the class-loading reason; `history` and `except` only affect the address bar and Back button, checked by hand in the browser).
 - **Live tests** (`tests/Feature/LiveNpiRegistryTest.php`, the `live` group): the only tests that call the real API. `phpunit.xml` excludes the group, so normal runs and CI never call CMS; run them on purpose with `php artisan test --group=live`.
   - They check the **shape** the fixtures copy: every record has the expected fields, a 10-digit NPI starting with 1 or 2, a type of NPI-1 or NPI-2, exactly one LOCATION and one MAILING address, and a true/false `primary` on every taxonomy; a rejected search comes back as HTTP 200 with an `Errors` list (`field` and `number`); a search runs end to end through `NpiRegistry`; and the unknown-specialty error becomes the plain message.
   - They assert no names or other personal values and store nothing, so real data never lands in the repo.
