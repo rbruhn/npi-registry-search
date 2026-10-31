@@ -8,6 +8,8 @@ use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyExceptio
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
+covers(SearchResults::class);
+
 // The results page (/results). The search comes from the URL, is validated
 // like the form, and runs through NpiRegistry; CMS is faked with the
 // anonymized page of 50 Tallahassee pharmacists.
@@ -266,4 +268,29 @@ it('links Modify search to the form filled with the same search', function () {
     cmsReturns();
 
     results(PHARMACISTS)->assertSeeHtml(e(route('search', ['taxonomy_description' => 'pharmacist', 'city' => 'Tallahassee', 'state' => 'FL'])));
+});
+
+it('shows a provider\'s other identifiers when the record has some', function () {
+    // No real record has had any (PLAN.md, A10), so one is added to the fake page here.
+    $page = json_decode(file_get_contents(base_path('tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json')), true);
+    $page['results'] = array_map(fn (array $record): array => $record['number'] === '9000000002'
+        ? [...$record, 'identifiers' => [['code' => '05', 'desc' => 'MEDICAID', 'identifier' => 'TEST55501', 'state' => 'FL', 'issuer' => '']]]
+        : $record, $page['results']);
+    cmsReturns(Http::response($page));
+
+    results(PHARMACISTS)
+        ->assertDontSee('TEST55501')
+        ->call('toggleProvider', '9000000002')
+        ->assertSee('Other identifiers')
+        ->assertSee('MEDICAID')
+        ->assertSee('TEST55501');
+});
+
+it('leaves out the other identifiers section when the record has none', function () {
+    cmsReturns();
+
+    results(PHARMACISTS)
+        ->call('toggleProvider', '9000000002')
+        ->assertSee('Mailing address')
+        ->assertDontSee('Other identifiers');
 });

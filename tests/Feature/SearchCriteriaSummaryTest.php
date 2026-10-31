@@ -2,6 +2,8 @@
 
 use App\Npi\Data\SearchCriteria;
 
+covers(SearchCriteria::class);
+
 // Feature tests because the labels come from config/npi.php, which needs the
 // app booted.
 

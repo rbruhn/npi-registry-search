@@ -1,6 +1,11 @@
 <?php
 
 use App\Npi\Data\SearchCriteria;
+use App\Npi\Rules\NpiNumber;
+use App\Npi\Rules\SearchText;
+use App\Npi\Rules\ZipCode;
+
+covers(SearchCriteria::class, NpiNumber::class, SearchText::class, ZipCode::class);
 
 // The wording users see when a search isn't valid. SearchCriteria::validator()
 // cleans the input and validates it with the rules and these messages; the
@@ -55,6 +60,11 @@ it('explains each problem in plain words', function (array $input, string $field
     'person name for an organization' => [
         ['enumeration_type' => 'NPI-2', 'last_name' => 'smith'],
         'last_name',
+        "First and last name don't apply to organizations.",
+    ],
+    'first name for an organization' => [
+        ['enumeration_type' => 'NPI-2', 'first_name' => 'robert'],
+        'first_name',
         "First and last name don't apply to organizations.",
     ],
     'exact first name not checked or unchecked' => [

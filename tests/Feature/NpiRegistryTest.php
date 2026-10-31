@@ -6,6 +6,8 @@ use App\Npi\NpiRegistry;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
+covers(NpiRegistry::class);
+
 // CMS is faked with the anonymized page of 50 Tallahassee pharmacists.
 
 beforeEach(function () {
@@ -51,6 +53,12 @@ it('sends the search, the API version, 50 per page and skip 0 for the first page
         'limit' => '50',
         'skip' => '0',
     ]);
+});
+
+it('asks for the first page when no page is given', function () {
+    app(NpiRegistry::class)->search(SearchCriteria::fromArray(['last_name' => 'smith']));
+
+    expect(sentQuery()['skip'])->toBe('0');
 });
 
 it('skips 50 results per page', function (int $page, string $skip) {

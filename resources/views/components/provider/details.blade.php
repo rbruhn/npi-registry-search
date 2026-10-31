@@ -74,6 +74,10 @@
         <x-provider.endpoints :endpoints="$provider->endpoints" />
     </x-provider.section>
 
+    <x-provider.section title="Other identifiers" :show="count($provider->identifiers) > 0">
+        <x-provider.identifiers :identifiers="$provider->identifiers" />
+    </x-provider.section>
+
     <div class="flex flex-col gap-3 border-t border-sky-200 pt-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
         <p>
             An NPI does not mean the provider is licensed or credentialed.

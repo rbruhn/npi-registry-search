@@ -4,6 +4,8 @@ use App\Livewire\SearchForm;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 
+covers(SearchForm::class);
+
 // The search page (/). It validates with SearchCriteria's rules and sends a
 // valid search to /results with the criteria in the URL. It never calls CMS:
 // that happens on the results page.

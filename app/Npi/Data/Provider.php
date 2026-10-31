@@ -29,6 +29,8 @@ readonly class Provider
         public array $otherNames = [],
         /** @var list<Endpoint> */
         public array $endpoints = [],
+        /** @var list<Identifier> */
+        public array $identifiers = [],
     ) {}
 
     /**
@@ -87,6 +89,10 @@ readonly class Provider
                 Endpoint::fromApi(...),
                 array_filter($result['endpoints'] ?? [], is_array(...)),
             )),
+            identifiers: array_values(array_filter(array_map(
+                Identifier::fromApi(...),
+                array_filter($result['identifiers'] ?? [], is_array(...)),
+            ))),
         );
     }
 

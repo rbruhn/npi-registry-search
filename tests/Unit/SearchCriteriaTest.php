@@ -2,6 +2,8 @@
 
 use App\Npi\Data\SearchCriteria;
 
+covers(SearchCriteria::class);
+
 it('keeps only known search fields, trimmed, and ignores blank ones', function () {
     $criteria = SearchCriteria::fromArray([
         'last_name' => '  smith  ',

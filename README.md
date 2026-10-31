@@ -51,10 +51,10 @@ php artisan test --group=live
 A small separate group calls the real API to check that its responses still have the structure the fixtures copy. It's excluded from the normal run and from CI.
 
 ```bash
-vendor/bin/pest --mutate --everything
+vendor/bin/pest --mutate
 ```
 
-Mutation testing (needs a coverage driver such as PCOV or Xdebug) checks that the tests catch deliberate bugs in the code. The results, and the survivors accepted as harmless, are recorded in PLAN.md.
+Mutation testing (needs a coverage driver such as PCOV or Xdebug) checks that the tests catch deliberate bugs in the code. Each test file names the classes it tests with `covers()`, and the run mutates those classes; add `--everything` to mutate every class in `app/`. The results, and the survivors accepted as harmless, are recorded in PLAN.md.
 
 ## How the code is organized
 
