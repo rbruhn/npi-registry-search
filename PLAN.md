@@ -140,7 +140,7 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 **Addresses**
 - Each result's `addresses` holds the primary practice location (`address_purpose` LOCATION) and the mailing address (MAILING). Every other practice location is in `practiceLocations`.
-  - The docs say the primary practice location is always first, but it isn't. NPI 1467662064 (Rita Abarbanel) lists MAILING first. **Why it matters:** the code picks addresses by `address_purpose`, never by position.
+  - The docs say the primary practice location is always first, but it isn't. NPI 1467662064 (Rita Abarbanel) lists MAILING first, and so do most records on the saved Tallahassee page (Osita Abanah, Andrea Ablordeppey, Access Medical Health Plan): it's the common case, not a rare one. **Why it matters:** the code picks addresses by `address_purpose`, never by position.
   - Example of the matched-address problem: that same provider came back in a Tallahassee search because her **mailing** address is in Tallahassee. Her primary practice address is in Crawfordville, which is all the official site shows in its results table.
 - Without `address_purpose`, city/state/ZIP match the mailing address **or any** practice location. In one search of Tallahassee pharmacists with `SECONDARY`, all 11 results matched only on a secondary location.
 - `address_purpose` values: `LOCATION` (any practice location), `PRIMARY`, `SECONDARY`, `MAILING`.
@@ -371,6 +371,7 @@ Concerns:
 - **How the tests are organized:**
   - `tests/Unit/SearchCriteriaTest.php`: what `fromArray()` does to raw input. Plain unit tests, since `SearchCriteria` needs nothing from Laravel there.
   - `tests/Feature/SearchCriteriaRulesTest.php`: the validation rules. Feature tests, because Laravel's validator needs the app booted. A helper, `errorsFor($input)`, runs input through `fromArray()` and then `rules()`, the same order the pages use.
+  - `tests/Unit/ProviderTest.php`: `Provider::fromApi()` on real records. The helper `npiFixtureRecord($npi)` in `tests/Pest.php` pulls one provider's raw record from a saved API page in `tests/Fixtures/npi/`, so tests use what CMS actually sends rather than hand-made arrays.
   - **Pest datasets** run one test against a list of inputs, each with a readable name ("script tag", "apostrophe"). Every rule is tested from both sides: values that must be rejected (hostile and malformed input) and real values that must be accepted (O'Brien, CVS/pharmacy, ZIP+4 with a dash), so the rules can't drift too loose or too strict.
 - **SearchCriteria (`fromArray()`):**
   - Ignores unknown keys, including `limit`, `skip` and `pretty`.
@@ -398,7 +399,7 @@ Concerns:
   - A timeout or rate limit becomes a friendly exception.
   - Responses are cached.
 - **Provider:**
-  - Individual and organization names.
+  - Individual and organization names. Done: middle name and credential (George Effat Abdo, PharmD), prefix only in the full name, the `"--"` suffix ignored (Osita Abanah), and an organization named by its organization name, not its authorized official.
   - Authorized official not used as the name.
   - `"--"` placeholders treated as empty.
   - Status, sex and type codes become labels.

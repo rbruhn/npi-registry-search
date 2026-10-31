@@ -44,7 +44,21 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * One provider record, exactly as the NPI Registry API returned it, from a
+ * saved page of real results in tests/Fixtures/npi/.
+ *
+ * @return array<string, mixed>
+ */
+function npiFixtureRecord(string $npi, string $file = 'tallahassee-pharmacists-page-1.json'): array
 {
-    // ..
+    $page = json_decode(file_get_contents(__DIR__.'/Fixtures/npi/'.$file), true, flags: JSON_THROW_ON_ERROR);
+
+    foreach ($page['results'] as $record) {
+        if ($record['number'] === $npi) {
+            return $record;
+        }
+    }
+
+    throw new RuntimeException("NPI {$npi} is not in {$file}");
 }

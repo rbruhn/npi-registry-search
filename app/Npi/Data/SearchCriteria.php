@@ -29,7 +29,7 @@ readonly class SearchCriteria
     /**
      * The fields that can be searched on their own. The rest only narrow a search.
      */
-    public const SEARCHABLE_FIELDS = [
+    public const array SEARCHABLE_FIELDS = [
         'number',
         'taxonomy_description',
         'first_name',
@@ -100,7 +100,7 @@ readonly class SearchCriteria
      * Characters the NPI Registry API allows in names and cities: letters,
      * digits, spaces and & ' : , / - ( ) . # " ; (from the API documentation).
      */
-    private const NAME_CHARACTERS = 'A-Za-z0-9 &\':,\/\-().#";';
+    private const string NAME_CHARACTERS = 'A-Za-z0-9 &\':,\/\-().#";';
 
     /**
      * Validation rules, shared by the search form and the results URL.
@@ -160,7 +160,7 @@ readonly class SearchCriteria
      * Our exact_first_name is not an API parameter: it becomes
      * use_first_name_alias=False (no nicknames), and only when there is a
      * first name without a wildcard, since the API ignores the setting for
-     * wildcards and it means nothing without a first name.
+     * wildcards, and it means nothing without a first name.
      *
      * @return array<string, string>
      */
