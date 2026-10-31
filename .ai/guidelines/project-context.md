@@ -7,7 +7,8 @@ A Laravel 13 + Livewire 4 app that searches the CMS NPI Registry API (`https://n
 - `/results` (`SearchResults`): the results only, 50 per page, Previous/Next, expandable rows for provider details. The criteria come from the URL and are `#[Locked]`; `page` is `#[Url(history: true)]` and clamped to 1–24.
 
 ## Rules
-- All calls to CMS go through `App\Services\NpiRegistry`, never from the browser or a component directly.
+- Everything about the NPI API lives in `app/Npi/`: `NpiRegistry` (the service) and `NpiRegistryException`, with readonly value classes `SearchCriteria` and `Provider` in `app/Npi/Data/`.
+- All calls to CMS go through `App\Npi\NpiRegistry`, never from the browser or a component directly.
 - Only whitelisted API parameters are sent, built by `SearchCriteria::toQuery()`. Never build the API URL by hand.
 - Validation rules live in `SearchCriteria::rules()` and are shared by the form and the results URL.
 - The API has no total count: `result_count` is the rows on this page. `limit` max 200, `skip` max 1000, so 1,200 results at most.
