@@ -56,6 +56,41 @@ readonly class SearchCriteria
     }
 
     /**
+     * Characters the NPI Registry API allows in names and cities: letters,
+     * digits, spaces and & ' : , / - ( ) . # " ; (from the API documentation).
+     */
+    private const NAME_CHARACTERS = 'A-Za-z0-9 &\':,\/\-().#";';
+
+    /**
+     * Validation rules, shared by the search form and the results URL.
+     *
+     * @return array<string, mixed>
+     */
+    public static function rules(): array
+    {
+        return [
+            'first_name' => self::nameRules(),
+            'last_name' => self::nameRules(),
+            'organization_name' => self::nameRules('@'),
+            'city' => self::nameRules(),
+        ];
+    }
+
+    /**
+     * Allowed characters only, with an optional trailing * wildcard after at
+     * least two characters, as the API requires. \z rather than $ so a
+     * trailing newline can't slip past the pattern.
+     *
+     * @return list<string>
+     */
+    private static function nameRules(string $extraCharacters = ''): array
+    {
+        $characters = '['.self::NAME_CHARACTERS.$extraCharacters.']';
+
+        return ['max:100', 'regex:/\A(?:'.$characters.'+|'.$characters.'{2,}\*)\z/'];
+    }
+
+    /**
      * @return array<string, string>
      */
     public function toArray(): array
