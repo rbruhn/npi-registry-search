@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /*
@@ -64,4 +66,32 @@ function npiFixtureRecord(string $npi, string $file = 'tallahassee-pharmacists-a
     }
 
     throw new RuntimeException("NPI {$npi} is not in {$file}");
+}
+
+/**
+ * Fakes CMS for a search with $total results (1,200 by default), answering
+ * each request by the skip and limit it sends, the way the real API does: a
+ * skip over 1,000 is treated as 1,000 and a limit over 200 as 200, without an
+ * error (PLAN.md, A1). Result row N is a copy of a fixture record with the
+ * fake NPI 9000000000 + N, so a test can tell which rows a page shows: row
+ * 1,051 is 9000001051.
+ */
+function fakeCmsWithRows(int $total = 1200): void
+{
+    $template = npiFixtureRecord('9000000001');
+
+    Http::fake(function (Request $request) use ($template, $total) {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+        $skip = min((int) ($query['skip'] ?? 0), 1000);
+        $limit = min((int) ($query['limit'] ?? 10), 200);
+        $first = $skip + 1;
+        $last = min($skip + $limit, $total);
+
+        $results = $first > $last ? [] : array_map(
+            fn (int $row): array => [...$template, 'number' => (string) (9000000000 + $row)],
+            range($first, $last),
+        );
+
+        return Http::response(['result_count' => count($results), 'results' => $results]);
+    });
 }

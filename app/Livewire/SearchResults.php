@@ -14,7 +14,8 @@ use Livewire\Component;
 
 /**
  * The results page (/results). The search comes from the URL, is validated
- * like the form, and runs through NpiRegistry, 50 providers per page.
+ * like the form, and runs through NpiRegistry, as many providers per page as
+ * the search's page size (50 by default).
  */
 #[Title('Results')]
 class SearchResults extends Component
@@ -38,7 +39,8 @@ class SearchResults extends Component
 
     /**
      * In the URL, with a browser history entry for each page, so Back goes to
-     * the previous page. Never trusted: clamped to 1-24 wherever it's used.
+     * the previous page. Never trusted: clamped to 1 through the last page for
+     * the page size wherever it's used.
      */
     #[Url(history: true, except: 1)]
     public int $page = 1;
@@ -104,21 +106,24 @@ class SearchResults extends Component
 
     public function render(): View
     {
+        $search = SearchCriteria::fromArray($this->criteria);
+        $perPage = $search->perPage();
+        $lastPage = NpiRegistry::lastPage($perPage);
         $page = $this->clampedPage($this->page);
         $results = $this->results();
         $count = count($results['providers']);
 
         return view('livewire.search-results', [
-            'search' => SearchCriteria::fromArray($this->criteria),
+            'search' => $search,
             'providers' => $results['providers'],
             'failure' => $results['failure'],
             'cmsErrors' => $results['errors'],
-            'from' => $count > 0 ? ($page - 1) * NpiRegistry::PER_PAGE + 1 : 0,
-            'to' => ($page - 1) * NpiRegistry::PER_PAGE + $count,
+            'from' => $count > 0 ? ($page - 1) * $perPage + 1 : 0,
+            'to' => ($page - 1) * $perPage + $count,
             'hasPrevious' => $page > 1,
             // There's no total count, so a full page is the only sign there may be more.
-            'hasNext' => $count === NpiRegistry::PER_PAGE && $page < NpiRegistry::MAX_PAGE,
-            'capped' => $page === NpiRegistry::MAX_PAGE,
+            'hasNext' => $count === $perPage && $page < $lastPage,
+            'capped' => $page === $lastPage,
         ]);
     }
 
@@ -132,7 +137,9 @@ class SearchResults extends Component
 
     private function clampedPage(int $page): int
     {
-        return max(1, min(NpiRegistry::MAX_PAGE, $page));
+        $lastPage = NpiRegistry::lastPage(SearchCriteria::fromArray($this->criteria)->perPage());
+
+        return max(1, min($lastPage, $page));
     }
 
     /**

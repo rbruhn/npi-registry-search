@@ -116,3 +116,13 @@ it('does not cache API errors about the search', function () {
     expect(fn () => searchCms(['taxonomy_description' => 'nosuchspecialty']))->toThrow(NpiRegistryException::class);
     Http::assertSentCount(2);
 });
+
+it('keeps each page size separate in the cache', function () {
+    // Page 1 at 100 per page holds different rows than page 1 at 50.
+    fakeCmsWith();
+
+    searchCms(['last_name' => 'smith']);
+    searchCms(['last_name' => 'smith', 'per_page' => '100']);
+
+    Http::assertSentCount(2);
+});

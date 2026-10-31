@@ -67,6 +67,11 @@ it('explains each problem in plain words', function (array $input, string $field
         'first_name',
         "First and last name don't apply to organizations.",
     ],
+    'results per page not on the list' => [
+        ['last_name' => 'smith', 'per_page' => '75'],
+        'per_page',
+        'Choose 50, 100, 150 or 200 results per page.',
+    ],
     'exact first name not checked or unchecked' => [
         ['first_name' => 'robert', 'exact_first_name' => 'yes'],
         'exact_first_name',

@@ -62,26 +62,27 @@ it('asks for the first page when no page is given', function () {
 });
 
 it('skips 50 results per page', function (int $page, string $skip) {
+    // Pages past row 1,000 are in NpiRegistryPagingTest.
     search(['last_name' => 'smith'], $page);
 
     expect(sentQuery()['skip'])->toBe($skip);
 })->with([
     'page 2' => [2, '50'],
     'page 3' => [3, '100'],
-    'page 24, the last' => [24, '1150'],
+    'page 21, the last to start by row 1,001' => [21, '1000'],
 ]);
 
-it('keeps the page between 1 and 24, whatever it is given', function (int $page, string $skip) {
-    // The API can't skip more than 1,000, so page 24 (skip 1,150 with a
-    // limit of 50 reaches result 1,200) is the last one.
+it('keeps the page between 1 and 24, whatever it is given', function (int $page, string $skip, string $limit) {
+    // The API returns 1,200 results at most, so page 24 is the last one. It
+    // asks for rows 1,001 to 1,200 (PLAN.md, A1).
     search(['last_name' => 'smith'], $page);
 
-    expect(sentQuery()['skip'])->toBe($skip);
+    expect(sentQuery())->toMatchArray(['skip' => $skip, 'limit' => $limit]);
 })->with([
-    'page 0' => [0, '0'],
-    'negative page' => [-5, '0'],
-    'page 25' => [25, '1150'],
-    'page 1000' => [1000, '1150'],
+    'page 0' => [0, '0', '50'],
+    'negative page' => [-5, '0', '50'],
+    'page 25' => [25, '1000', '200'],
+    'page 1000' => [1000, '1000', '200'],
 ]);
 
 it('sends exact first name as use_first_name_alias=False', function () {
@@ -106,3 +107,15 @@ it('sends nothing but GET requests', function () {
 
     Http::assertSent(fn (Request $request) => $request->method() === 'GET');
 });
+
+it('asks for as many results as the chosen page size, and never sends per_page', function (string $perPage, int $page, string $skip) {
+    search(['last_name' => 'smith', 'per_page' => $perPage], $page);
+
+    expect(sentQuery())->toMatchArray(['limit' => $perPage, 'skip' => $skip])
+        ->not->toHaveKey('per_page');
+})->with([
+    '100 per page, page 1' => ['100', 1, '0'],
+    '100 per page, page 2' => ['100', 2, '100'],
+    '150 per page, page 3' => ['150', 3, '300'],
+    '200 per page, page 5' => ['200', 5, '800'],
+]);

@@ -102,16 +102,17 @@ it('opens the page given in the URL', function () {
     expect(lastQuerySent()['skip'])->toBe('100');
 });
 
-it('keeps the page from the URL between 1 and 24', function (mixed $page, string $skip) {
+it('keeps the page from the URL between 1 and 24', function (mixed $page, string $skip, string $limit) {
+    // Page 24 asks for rows 1,001 to 1,200 and keeps the last 50 (PLAN.md, A1).
     cmsReturns();
 
     results([...PHARMACISTS, 'page' => $page]);
 
-    expect(lastQuerySent()['skip'])->toBe($skip);
+    expect(lastQuerySent())->toMatchArray(['skip' => $skip, 'limit' => $limit]);
 })->with([
-    'page 0' => [0, '0'],
-    'negative page' => [-4, '0'],
-    'page 99' => [99, '1150'],
+    'page 0' => [0, '0', '50'],
+    'negative page' => [-4, '0', '50'],
+    'page 99' => [99, '1000', '200'],
 ]);
 
 it('goes to the next and previous page', function () {
@@ -160,7 +161,8 @@ it('does not go before the first page or past the last', function () {
 });
 
 it('offers Next only after a full page and before the last page', function () {
-    cmsReturns();
+    // A fake that answers by skip and limit, so page 24 gets its own 50 rows.
+    fakeCmsWithRows();
     results(PHARMACISTS)->assertSeeHtml('wire:click="nextPage"');
     results([...PHARMACISTS, 'page' => '24'])
         ->assertDontSeeHtml('wire:click="nextPage"')
@@ -293,4 +295,54 @@ it('leaves out the other identifiers section when the record has none', function
         ->call('toggleProvider', '9000000002')
         ->assertSee('Mailing address')
         ->assertDontSee('Other identifiers');
+});
+
+it('shows results 1,051 to 1,100 on page 22, not page 21\'s again', function () {
+    // CMS never skips more than 1,000 rows (PLAN.md, A1); fakeCmsWithRows() does the same.
+    fakeCmsWithRows();
+
+    results([...PHARMACISTS, 'page' => '22'])
+        ->assertSee('Results 1,051 – 1,100')
+        ->assertSee('9000001051')
+        ->assertSee('9000001100')
+        ->assertDontSee('9000001050');
+});
+
+// Results per page (PLAN.md, "Why the page size is chosen on the form").
+
+it('shows the chosen number of results per page', function () {
+    fakeCmsWithRows();
+
+    results([...PHARMACISTS, 'per_page' => '100', 'page' => '2'])
+        ->assertSee('Results 101 – 200')
+        ->assertSee('9000000101')
+        ->assertSee('9000000200')
+        ->assertSeeHtml('wire:click="nextPage"');
+});
+
+it('stops at the last page for the chosen page size', function () {
+    // 100 per page: page 12 holds results 1,101-1,200, so page 20 becomes page 12.
+    fakeCmsWithRows();
+
+    results([...PHARMACISTS, 'per_page' => '100', 'page' => '20'])
+        ->assertSee('Results 1,101 – 1,200')
+        ->assertSee('(maximum 1,200)')
+        ->assertDontSeeHtml('wire:click="nextPage"');
+});
+
+it('shows the error and makes no call to CMS when results per page is not on the list', function () {
+    cmsReturns();
+
+    results([...PHARMACISTS, 'per_page' => '75'])
+        ->assertSee('Choose 50, 100, 150 or 200 results per page.')
+        ->assertSee('Modify search');
+
+    Http::assertNothingSent();
+});
+
+it('keeps results per page in the Modify search link', function () {
+    cmsReturns();
+
+    results([...PHARMACISTS, 'per_page' => '100'])
+        ->assertSeeHtml(e(route('search', [...PHARMACISTS, 'per_page' => '100'])));
 });

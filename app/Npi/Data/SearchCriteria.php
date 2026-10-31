@@ -15,7 +15,8 @@ readonly class SearchCriteria
     /**
      * The search fields, in the fixed order used for URLs and cache keys.
      * Names match the NPI Registry API parameters, except exact_first_name,
-     * which becomes use_first_name_alias=False.
+     * which becomes use_first_name_alias=False, and per_page, which isn't
+     * sent: the service turns it into limit and skip.
      */
     public const FIELDS = [
         'number',
@@ -29,7 +30,16 @@ readonly class SearchCriteria
         'state',
         'postal_code',
         'address_purpose',
+        'per_page',
     ];
+
+    /**
+     * The results-per-page choices. Each divides the API's 1,200-result
+     * maximum evenly and is at most the 200 the API returns per request.
+     */
+    public const array PER_PAGE_OPTIONS = [50, 100, 150, 200];
+
+    public const int DEFAULT_PER_PAGE = 50;
 
     /**
      * The fields that can be searched on their own. The rest only narrow a search.
@@ -77,6 +87,11 @@ readonly class SearchCriteria
             // ZIP+4 is usually typed with a dash; the API takes digits only.
             if ($field === 'postal_code') {
                 $value = preg_replace('/\A(\d{5})-(\d{4})\z/', '$1$2', $value);
+            }
+
+            // The default page size is left out, so a default search has one URL and one cache key.
+            if ($field === 'per_page' && $value === (string) self::DEFAULT_PER_PAGE) {
+                continue;
             }
 
             if ($value !== '') {
@@ -141,6 +156,7 @@ readonly class SearchCriteria
             'state' => [Rule::in(array_keys(config('npi.states')))],
             'postal_code' => [new ZipCode],
             'address_purpose' => [Rule::in(array_keys(config('npi.address_purposes')))],
+            'per_page' => [Rule::in(array_map(strval(...), self::PER_PAGE_OPTIONS))],
             // The search as a whole needs at least one real field. State,
             // provider type, address type and exact first name only narrow a
             // search; the API rejects them on their own (errors 07, 09, 10).
@@ -170,6 +186,7 @@ readonly class SearchCriteria
             'first_name.prohibited_if' => $notForOrganizations,
             'last_name.prohibited_if' => $notForOrganizations,
             'exact_first_name.in' => 'Exact first name is either checked or not.',
+            'per_page.in' => 'Choose 50, 100, 150 or 200 results per page.',
         ];
     }
 
@@ -189,6 +206,10 @@ readonly class SearchCriteria
         $query = [];
 
         foreach ($this->values as $field => $value) {
+            if ($field === 'per_page') {
+                continue;
+            }
+
             if ($field !== 'exact_first_name') {
                 $query[$field] = $value;
 
@@ -245,6 +266,17 @@ readonly class SearchCriteria
         }
 
         return $summary;
+    }
+
+    /**
+     * How many results a page shows. An unknown value (from a URL that fails
+     * validation) counts as the default, so paging math never sees it.
+     */
+    public function perPage(): int
+    {
+        $perPage = (int) ($this->values['per_page'] ?? self::DEFAULT_PER_PAGE);
+
+        return in_array($perPage, self::PER_PAGE_OPTIONS, true) ? $perPage : self::DEFAULT_PER_PAGE;
     }
 
     /**

@@ -165,3 +165,42 @@ it('clears every field and error', function () {
         ->assertSet('lastName', '')
         ->assertHasNoErrors();
 });
+
+// Results per page (PLAN.md, "Why the page size is chosen on the form").
+
+it('offers results per page, starting at 50', function () {
+    Livewire::test(SearchForm::class)
+        ->assertSet('perPage', '50')
+        ->assertSee('Results per page');
+});
+
+it('gives each results-per-page choice its number as the value sent', function () {
+    Livewire::test(SearchForm::class)
+        ->assertSeeHtml('<option value="50">50</option>')
+        ->assertSeeHtml('<option value="100">100</option>')
+        ->assertSeeHtml('<option value="150">150</option>')
+        ->assertSeeHtml('<option value="200">200</option>');
+});
+
+it('sends the chosen results per page to the results page', function () {
+    Livewire::test(SearchForm::class)
+        ->set('lastName', 'smith')
+        ->set('perPage', '100')
+        ->call('search')
+        ->assertRedirect(route('results', ['last_name' => 'smith', 'per_page' => '100']));
+});
+
+it('fills results per page from the URL', function () {
+    Livewire::withQueryParams(['last_name' => 'smith', 'per_page' => '150'])
+        ->test(SearchForm::class)
+        ->assertSet('perPage', '150');
+});
+
+it('rejects a results per page that is not on the list', function () {
+    Livewire::test(SearchForm::class)
+        ->set('lastName', 'smith')
+        ->set('perPage', '75')
+        ->call('search')
+        ->assertHasErrors('perPage')
+        ->assertNoRedirect();
+});

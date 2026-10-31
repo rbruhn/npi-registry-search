@@ -173,3 +173,22 @@ it('ignores a field given as an array instead of failing', function () {
         'city' => 'Tallahassee',
     ]);
 });
+
+// Results per page (PLAN.md, "Why the page size is chosen on the form").
+
+it('keeps the chosen results per page in the URL values, and leaves out the default of 50', function (string $perPage, array $values) {
+    expect(SearchCriteria::fromArray(['last_name' => 'smith', 'per_page' => $perPage])->toArray())->toBe($values);
+})->with([
+    '100' => ['100', ['last_name' => 'smith', 'per_page' => '100']],
+    '50, the default' => ['50', ['last_name' => 'smith']],
+]);
+
+it('gives the page size, 50 when none was chosen', function () {
+    expect(SearchCriteria::fromArray(['last_name' => 'smith', 'per_page' => '150'])->perPage())->toBe(150)
+        ->and(SearchCriteria::fromArray(['last_name' => 'smith'])->perPage())->toBe(50);
+});
+
+it('does not send results per page to CMS', function () {
+    expect(SearchCriteria::fromArray(['last_name' => 'smith', 'per_page' => '200'])->toQuery())
+        ->toBe(['last_name' => 'smith']);
+});
