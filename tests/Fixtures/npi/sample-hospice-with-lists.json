@@ -1,0 +1,119 @@
+{
+  "result_count": 1,
+  "results": [
+    {
+      "created_epoch": "1199145600000",
+      "enumeration_type": "NPI-2",
+      "last_updated_epoch": "1704067200000",
+      "number": "9000000101",
+      "addresses": [
+        {
+          "address_1": "500 SAMPLE PKWY",
+          "address_2": "SUITE 200",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0151",
+          "postal_code": "323080001",
+          "state": "FL",
+          "telephone_number": "850-555-0150"
+        },
+        {
+          "address_1": "510 SAMPLE PKWY",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323080002",
+          "state": "FL",
+          "telephone_number": "850-555-0152"
+        }
+      ],
+      "practiceLocations": [],
+      "basic": {
+        "authorized_official_first_name": "ROBIN",
+        "authorized_official_last_name": "EXAMPLEFORD",
+        "authorized_official_name_prefix": "Ms.",
+        "authorized_official_telephone_number": "8505550153",
+        "authorized_official_title_or_position": "Administrator",
+        "enumeration_date": "2008-01-01",
+        "last_updated": "2024-01-01",
+        "organization_name": "SAMPLE HOSPICE CARE INC",
+        "organizational_subpart": "NO",
+        "status": "A"
+      },
+      "taxonomies": [
+        {
+          "code": "261QM0801X",
+          "desc": "Clinic/Center, Mental Health (Including Community Mental Health Center)",
+          "license": null,
+          "primary": false,
+          "state": "FL",
+          "taxonomy_group": ""
+        },
+        {
+          "code": "251G00000X",
+          "desc": "Hospice Care, Community Based",
+          "license": "TEST90001",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ],
+      "identifiers": [],
+      "other_names": [
+        {
+          "code": "3",
+          "organization_name": "SAMPLE HOSPICE OF TALLAHASSEE",
+          "type": "Doing Business As"
+        },
+        {
+          "code": "5",
+          "organization_name": "SAMPLE CARE PARTNERS",
+          "type": "Other Name"
+        }
+      ],
+      "endpoints": [
+        {
+          "address_1": "510 SAMPLE PKWY",
+          "address_type": "DOM",
+          "affiliation": "Y",
+          "affiliationName": "SAMPLE HEALTH NETWORK",
+          "city": "TALLAHASSEE",
+          "contentOtherDescription": "CCDA DOCUMENTS",
+          "contentType": "OTHER",
+          "contentTypeDescription": "Other",
+          "country_code": "US",
+          "country_name": "United States",
+          "endpoint": "intake@direct.sample-hospice.test",
+          "endpointDescription": "INTAKE DIRECT ADDRESS",
+          "endpointType": "DIRECT",
+          "endpointTypeDescription": "Direct Messaging Address",
+          "postal_code": "323080002",
+          "state": "FL",
+          "use": "HIE",
+          "useDescription": "Health Information Exchange (HIE)"
+        },
+        {
+          "address_1": "500 SAMPLE PKWY",
+          "address_2": "SUITE 200",
+          "address_type": "DOM",
+          "affiliation": "N",
+          "city": "TALLAHASSEE",
+          "contentTypeDescription": "",
+          "country_code": "US",
+          "country_name": "United States",
+          "endpoint": "https://fhir.sample-hospice.test/r4",
+          "endpointType": "FHIR",
+          "endpointTypeDescription": "FHIR URL",
+          "postal_code": "323080001",
+          "state": "FL",
+          "useDescription": ""
+        }
+      ]
+    }
+  ]
+}

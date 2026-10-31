@@ -73,9 +73,9 @@ The spec allows either. I first planned Load more (append the next 50 rows), the
 The spec allows a modal, a back button, split view, or another solution, and lets us either format the details ourselves or use `https://npiregistry.cms.hhs.gov/provider-view/{npi}`.
 
 - **Why not embed the official page:** CMS sends `X-Frame-Options: SAMEORIGIN`, so browsers refuse to show it inside another site. "Using the URL" can only mean sending the user off to the CMS site, which is the weakest way to "return to the search results easily". We still link to it, opening in a new tab.
-- **Why format it ourselves at no extra cost:** every search result already contains the provider's whole record (all addresses, taxonomies, identifiers, endpoints, other names). The details are already in the cached page, so expanding a row makes no request to CMS.
+- **Why format it ourselves at no extra cost:** every search result already contains the provider's whole record (all addresses, taxonomies, other names, endpoints). The details are already in the cached page, so expanding a row makes no request to CMS.
 - **Why expandable rows over the alternatives:**
-  - **Modal:** the details are long (several addresses, taxonomy table, endpoints, identifiers), which makes a cramped scrolling box, especially on a phone.
+  - **Modal:** the details are long (several addresses, taxonomy table, other names, endpoints), which makes a cramped scrolling box, especially on a phone.
   - **Separate page:** going back re-renders the results, and the "Back to results" link lands at the top of the results rather than on the row.
   - **Split view:** has to collapse to one column on a phone anyway, and is the most work.
   - **Expandable row:** the details open where the user clicked, closing them leaves the user exactly where they were, several providers can be open side by side to compare, and on phones it's a card that expands.
@@ -104,7 +104,7 @@ The spec allows a modal, a back button, split view, or another solution, and let
   - Details: Enumeration Date, NPI Type, Sole Proprietor (individuals), Status.
   - Authorized Official (organizations): name, title, phone.
   - Mailing Address and Primary Practice Address, each with phone, fax and a "View Map" link, then Secondary Practice Address(es).
-  - Health Information Exchange (endpoints table), Other Identifiers, and Taxonomy (primary yes/no, code + description, state, license number).
+  - Health Information Exchange (endpoints table), Other Identifiers (always empty, see API facts), and Taxonomy (primary yes/no, code + description, state, license number).
   - The same "not licensed or credentialed" note.
   - Empty sections are shown as blank tables. We hide them instead.
   - The page can't be embedded in another site (`X-Frame-Options: SAMEORIGIN`).
@@ -168,6 +168,9 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 **Data**
 - Each search result is the provider's complete record: `basic`, `addresses`, `practiceLocations`, `taxonomies` (with `code`, `desc`, `state`, `license`, `primary`), `identifiers`, `other_names`, `endpoints`.
+- **`identifiers` is always empty.** Checked Oct 30, 2026 across 2,069 records from ten searches (individuals and organizations, several states): not one had any. CMS appears to no longer publish them; the official provider page still shows an empty "Other Identifiers" table.
+- **The primary taxonomy isn't always listed first.** In 28 of 113 Florida hospital records with taxonomies, the one flagged `primary: true` came later. Like addresses, it has to be picked by its flag, not its position.
+- **Endpoints** are the provider's electronic addresses for receiving patient records from other healthcare organizations: a Direct secure-messaging address (like secure email between providers), a FHIR URL (the provider's own health-records API), or other exchange URLs. The official page shows them under "Health Information Exchange". Each has a type and its description, the address, an optional description, a use (`DIRECT`, `HIE`, `OTHER` with its own description), a content type (`CSV`, `OTHER` with its own description), an affiliation flag `Y`/`N` with an optional network name, and its own postal address. Fields are often missing, and descriptions are sometimes empty strings.
 - Individual `basic` fields include `name_prefix`, `name_suffix`, `credential`, `sex`, `sole_proprietor`, `enumeration_date`, `last_updated`, `status` ("A" for active). Organizations add `organizational_subpart` and the `authorized_official_*` fields.
 - Empty values sometimes come back as the placeholder `"--"` (e.g. `name_suffix: "--"`). Fields with no value at all are simply missing (e.g. no `certification_date`).
 - The data is refreshed daily.
@@ -266,7 +269,15 @@ Concerns:
     - Mailing: the mailing address.
     - Any or Any practice location: the first secondary location that matches, then (for Any only) the mailing address.
   - **Why:** the search may have matched a secondary or mailing address. The official site always shows the primary practice address, which is correct, but then nothing in the row shows why the provider matched (a Tallahassee search shows an address in Crawfordville). Keeping the column as the primary practice address keeps its header true, and the note explains the match.
-- **Primary taxonomy:** the one with `primary: true`, falling back to the first.
+- **Taxonomies:** all of them, in the order CMS gives them, each with code, description, state, license and whether it's primary, like the official page's table.
+  - **Primary taxonomy** (for the results table): the one flagged `primary: true`, which isn't always first; if none is flagged, the first.
+- **Other names:** an organization's "Doing Business As" and "Other Name" entries, and an individual's former names built like their full name ("Mrs. MARY FORMER OLDNAME, R.PH.").
+- **Identifiers are left out.** None appeared in 2,069 real records, so there's nothing to show, and building it would mean guessing a structure we can't check.
+- **Endpoints** (the details panel's "Health information exchange" table):
+  - The type, use and content type are shown in words ("Direct Messaging Address", "Health Information Exchange (HIE)"). When the use or content type is just "Other", its specific description is shown instead, since a bare "Other" says nothing.
+  - Affiliation shows the network's name when there is one, "Yes" when there isn't, and "No" when not affiliated, rather than a bare Y or N.
+  - Missing fields and empty-string descriptions both count as no value.
+  - **Why keep it:** BetterRX connects hospices, pharmacies and prescribers, so how a provider receives records electronically may matter to its users. The class is still called `Endpoint`, after CMS's field, with a comment that it's the provider's address, not an API of this app.
 - **Formatting** (`Address`):
   - A 9-digit ZIP is shown as `32304-1669`; anything else (a 5-digit ZIP, a foreign postal code like `M5V 2T6`) is kept as given.
   - One display line, `CRAWFORDVILLE, FL 32327-0706`, for the list and the details.
@@ -376,7 +387,7 @@ Concerns:
   - Authorized official (organizations): name, title, phone, labeled as the organization's contact.
   - Addresses: primary practice location, mailing, and every secondary location, each with phone, fax and a map link. The address that matched the search is marked.
   - Taxonomies: primary yes/no, code and description, state, license number.
-  - Other names, other identifiers, and endpoints (Health Information Exchange).
+  - Other names, and endpoints (Health Information Exchange). No identifiers table: the API never fills it.
   - Empty sections are hidden.
     - **Why:** the official page shows blank tables, which is noise.
   - The CMS note that an NPI doesn't mean the provider is licensed or credentialed.
@@ -434,7 +445,7 @@ Concerns:
   - Details fields (`tests/Unit/ProviderDetailsTest.php`). Done: codes as words, dates as given, certification date when present, organization subpart and authorized official, and unknown codes kept as given.
   - Match-note rules for each address type, including no note when the primary practice address matched.
   - Addresses picked by `address_purpose`. Done: mailing listed first, practice listed first, secondary only from `practiceLocations`, none when the list is empty, and a record with no addresses at all.
-  - Primary taxonomy fallback.
+  - Lists (`tests/Unit/ProviderListsTest.php`, using the hand-made fake `sample-hospice-with-lists.json` with real field names). Done: primary taxonomy by its flag when listed second, all taxonomies in CMS order, fallback to the first, none at all; organization other names and an individual's former name; a full endpoint and a sparse one with missing and empty fields; no other names or endpoints.
   - Address formatting (`tests/Unit/AddressTest.php`). Done: ZIP+4 dash, the display line, phone and fax dashes, no fax, the Google Maps link, a 5-digit ZIP, and a foreign address.
   - Missing fields.
 - **Validation rules:**

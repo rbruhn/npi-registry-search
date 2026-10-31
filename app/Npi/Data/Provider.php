@@ -22,6 +22,13 @@ readonly class Provider
         public ?string $lastUpdated = null,
         public ?string $certificationDate = null,
         public ?AuthorizedOfficial $authorizedOfficial = null,
+        public ?Taxonomy $primaryTaxonomy = null,
+        /** @var list<Taxonomy> */
+        public array $taxonomies = [],
+        /** @var list<OtherName> */
+        public array $otherNames = [],
+        /** @var list<Endpoint> */
+        public array $endpoints = [],
     ) {}
 
     /**
@@ -73,7 +80,93 @@ readonly class Provider
             lastUpdated: self::value($basic['last_updated'] ?? null),
             certificationDate: self::value($basic['certification_date'] ?? null),
             authorizedOfficial: $isOrganization ? self::authorizedOfficial($basic) : null,
+            primaryTaxonomy: self::primaryTaxonomy($taxonomies = self::taxonomies($result)),
+            taxonomies: $taxonomies,
+            otherNames: self::otherNames($result),
+            endpoints: array_values(array_map(
+                Endpoint::fromApi(...),
+                array_filter($result['endpoints'] ?? [], is_array(...)),
+            )),
         );
+    }
+
+    /**
+     * Every taxonomy, in the order CMS gives them.
+     *
+     * @param  array<string, mixed>  $result
+     * @return list<Taxonomy>
+     */
+    private static function taxonomies(array $result): array
+    {
+        $taxonomies = [];
+
+        foreach ($result['taxonomies'] ?? [] as $taxonomy) {
+            if (is_array($taxonomy)) {
+                $taxonomies[] = new Taxonomy(
+                    code: self::value($taxonomy['code'] ?? null),
+                    description: self::value($taxonomy['desc'] ?? null),
+                    state: self::value($taxonomy['state'] ?? null),
+                    license: self::value($taxonomy['license'] ?? null),
+                    primary: ($taxonomy['primary'] ?? false) === true,
+                );
+            }
+        }
+
+        return $taxonomies;
+    }
+
+    /**
+     * The taxonomy flagged primary, which isn't always listed first, or the
+     * first one when none is flagged.
+     *
+     * @param  list<Taxonomy>  $taxonomies
+     */
+    private static function primaryTaxonomy(array $taxonomies): ?Taxonomy
+    {
+        foreach ($taxonomies as $taxonomy) {
+            if ($taxonomy->primary) {
+                return $taxonomy;
+            }
+        }
+
+        return $taxonomies[0] ?? null;
+    }
+
+    /**
+     * Organizations' other names (doing business as, other name) and
+     * individuals' former names, the latter built like a full name.
+     *
+     * @param  array<string, mixed>  $result
+     * @return list<OtherName>
+     */
+    private static function otherNames(array $result): array
+    {
+        $otherNames = [];
+
+        foreach ($result['other_names'] ?? [] as $other) {
+            if (! is_array($other)) {
+                continue;
+            }
+
+            $name = self::value($other['organization_name'] ?? null) ?? self::joinNames([
+                $other['prefix'] ?? null,
+                $other['first_name'] ?? null,
+                $other['middle_name'] ?? null,
+                $other['last_name'] ?? null,
+                $other['suffix'] ?? null,
+            ]);
+
+            $credential = self::value($other['credential'] ?? null);
+            if ($credential !== null && $name !== '') {
+                $name .= ', '.$credential;
+            }
+
+            if ($name !== '') {
+                $otherNames[] = new OtherName(type: self::value($other['type'] ?? null), name: $name);
+            }
+        }
+
+        return $otherNames;
     }
 
     private const YES_NO = ['YES' => 'Yes', 'NO' => 'No'];
