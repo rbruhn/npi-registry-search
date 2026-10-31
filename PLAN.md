@@ -133,6 +133,9 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 **Names**
 - Names are exact matches unless they end in `*` after at least 2 characters (`smi*`).
 - Allowed special characters: `& ' : , / - ( ) . # " ;`. Organization name also allows `@`.
+- Accented letters are rejected ("Field contains special character(s)"), and names are stored without them: MUNOZ and PENA, not MUÑOZ and PEÑA. A user typing Muñoz finds nothing on the official site.
+  - **What we do:** convert accented letters before searching, so Muñoz is searched as Munoz. A curly apostrophe (O’Conner, common from phones) becomes a straight one.
+  - **Why only non-ASCII characters are converted:** converting the whole value would also silently strip control characters such as null bytes. Those are left for validation to reject, so attack input is refused rather than quietly cleaned.
 - `use_first_name_alias` defaults to True: "Robert" also finds Rob, Bob, Bobby. False means exact first names only (Robert Smith, FL: 21 results with aliases, 19 without). The docs say it doesn't apply to wildcard searches.
 
 **Addresses**
@@ -369,6 +372,6 @@ Concerns:
 - Authentication.
 - A database (there's nothing to store).
 - Exporting results.
-- Country search (`country_code`).
+- Country search (`country_code`). The spec's field list doesn't include it, BetterRX's users search U.S. providers, and doing it properly means a 240-country list that hides State for other countries (the API only accepts U.S. state codes, and only allows Country alone when it isn't US). The State select is labeled "State (U.S.)" to make this clear.
 - Searching by authorized official name (`name_purpose=AO`).
 - **Why:** none of these are in the spec, and they'd add surface area to explain and test without helping someone find a provider.

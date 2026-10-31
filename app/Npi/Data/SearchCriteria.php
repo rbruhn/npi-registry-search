@@ -2,6 +2,8 @@
 
 namespace App\Npi\Data;
 
+use Illuminate\Support\Str;
+
 readonly class SearchCriteria
 {
     /**
@@ -45,7 +47,7 @@ readonly class SearchCriteria
                 continue;
             }
 
-            $value = trim($input[$field]);
+            $value = trim(self::toAscii($input[$field]));
 
             if ($value !== '') {
                 $values[$field] = $value;
@@ -53,6 +55,20 @@ readonly class SearchCriteria
         }
 
         return new self($values);
+    }
+
+    /**
+     * The API rejects accented letters and stores names without them (MUNOZ,
+     * not MUÑOZ), so Muñoz is searched as Munoz, and a curly apostrophe
+     * (O’Conner) becomes a straight one. Only non-ASCII characters are
+     * converted: Str::ascii() on the whole value would also strip control
+     * characters such as null bytes, and those must reach validation and be
+     * rejected rather than quietly removed.
+     */
+    private static function toAscii(string $value): string
+    {
+        return preg_replace_callback('/[^\x00-\x7F]+/u', fn (array $match) => Str::ascii($match[0]), $value)
+            ?? $value;
     }
 
     /**

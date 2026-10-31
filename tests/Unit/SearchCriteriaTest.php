@@ -21,6 +21,31 @@ it('keeps only known search fields, trimmed, and ignores blank ones', function (
     ]);
 });
 
+it('converts accented letters to plain ones, which is all the API accepts', function () {
+    $criteria = SearchCriteria::fromArray([
+        'last_name' => 'Muñoz',
+        'first_name' => 'José',
+        'organization_name' => 'Café Pharmacy',
+        'city' => 'Peñasco',
+    ]);
+
+    expect($criteria->toArray())->toBe([
+        'first_name' => 'Jose',
+        'last_name' => 'Munoz',
+        'organization_name' => 'Cafe Pharmacy',
+        'city' => 'Penasco',
+    ]);
+});
+
+it('keeps a straight apostrophe and straightens a curly one', function () {
+    expect(SearchCriteria::fromArray(['last_name' => "O'Conner"])->toArray())
+        ->toBe(['last_name' => "O'Conner"]);
+
+    // Phones and word processors often type U+2019 instead of '.
+    expect(SearchCriteria::fromArray(['last_name' => 'O’Conner'])->toArray())
+        ->toBe(['last_name' => "O'Conner"]);
+});
+
 it('ignores a field given as an array instead of failing', function () {
     // A hand-edited URL such as /results?last_name[]=smith&city=Tallahassee
     $criteria = SearchCriteria::fromArray([
