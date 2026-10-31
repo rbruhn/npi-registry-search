@@ -261,14 +261,17 @@ Concerns:
   - **Picked by label, never by position:** the primary practice address is the `LOCATION` entry and the mailing address the `MAILING` entry of the record's `addresses` list (see API facts: the documented order is wrong for about 7 in 10 records).
   - **Secondary locations come only from `practiceLocations`.** Those entries are also labeled `LOCATION` (seen in a pharmacist's record with the primary in Madison and a secondary location in Tallahassee), so the primary must be looked up in `addresses` only; otherwise a secondary location could be shown as the primary.
   - A record with no addresses gives no primary or mailing address and no secondary list, rather than an error.
-- **Match note:** the list always shows the primary practice address. `matchedElsewhere(SearchCriteria $c)` returns the other address that matched the search, or null, for a note under it ("Matched on mailing address: Tallahassee, FL"):
-  - No city, state or ZIP searched: null.
-  - The primary practice address matches the city, state and ZIP searched: null.
-  - Otherwise, the first match by the chosen address type:
-    - Secondary: the first secondary location that matches.
+- **Match note:** the list always shows the primary practice address. `matchNote(SearchCriteria $criteria)` returns a sentence for a smaller line under it, such as "Matched on mailing address: TALLAHASSEE, FL 32312-0001", or null for no line.
+  - **It only explains results; it doesn't change the search.** CMS decides which providers match; the note compares the search with each result's addresses afterwards.
+  - **No note** when the search had no city, state or ZIP; when the primary practice address matches them; when the user chose Address type "Primary practice location" (CMS only returned providers whose primary address fits, so there's never another address to point to); or when no single address matches every searched field.
+  - **Otherwise, the first match by the chosen address type:**
     - Mailing: the mailing address.
-    - Any or Any practice location: the first secondary location that matches, then (for Any only) the mailing address.
-  - **Why:** the search may have matched a secondary or mailing address. The official site always shows the primary practice address, which is correct, but then nothing in the row shows why the provider matched (a Tallahassee search shows an address in Crawfordville). Keeping the column as the primary practice address keeps its header true, and the note explains the match.
+    - Secondary or Any practice location: the first secondary location that matches.
+    - Any: the first secondary location that matches, then the mailing address. **Why secondary first:** a place where the provider works says more than where they get mail.
+  - **How fields are compared, the way the API matches them:** city ignoring case, with a trailing `*` matching the start (`tall*`); state exactly; ZIP by its first digits, so a 5-digit ZIP or `3231*` matches a ZIP+4.
+  - **Every searched field must match the same address.** City Tallahassee with ZIP 32327 fits a mailing address in Tallahassee by city and a primary address in Crawfordville by ZIP, but neither on both, so there's no note. **Why:** better no note than a wrong one.
+  - **Why a sentence, not an address:** the earlier plan had `matchedElsewhere()` return the address. Returning the finished sentence lets the view just print it, and lets the tests check the exact wording.
+  - **Why the note at all:** the search may have matched a secondary or mailing address. The official site always shows the primary practice address, which is correct, but then nothing in the row shows why the provider matched (a Tallahassee search shows an address in Crawfordville). Keeping the column as the primary practice address keeps its header true, and the note explains the match.
 - **Taxonomies:** all of them, in the order CMS gives them, each with code, description, state, license and whether it's primary, like the official page's table.
   - **Primary taxonomy** (for the results table): the one flagged `primary: true`, which isn't always first; if none is flagged, the first.
 - **Other names:** an organization's "Doing Business As" and "Other Name" entries, and an individual's former names built like their full name ("Mrs. MARY FORMER OLDNAME, R.PH.").
@@ -443,7 +446,7 @@ Concerns:
   - Authorized official not used as the name.
   - `"--"` placeholders treated as empty.
   - Details fields (`tests/Unit/ProviderDetailsTest.php`). Done: codes as words, dates as given, certification date when present, organization subpart and authorized official, and unknown codes kept as given.
-  - Match-note rules for each address type, including no note when the primary practice address matched.
+  - Match note (`tests/Unit/ProviderMatchNoteTest.php`). Done: mailing match, no note when the primary matched or no address was searched, secondary preferred over mailing, each address type, city case and wildcard, ZIP by first digits, and every field on the same address.
   - Addresses picked by `address_purpose`. Done: mailing listed first, practice listed first, secondary only from `practiceLocations`, none when the list is empty, and a record with no addresses at all.
   - Lists (`tests/Unit/ProviderListsTest.php`, using the hand-made fake `sample-hospice-with-lists.json` with real field names). Done: primary taxonomy by its flag when listed second, all taxonomies in CMS order, fallback to the first, none at all; organization other names and an individual's former name; a full endpoint and a sparse one with missing and empty fields; no other names or endpoints.
   - Address formatting (`tests/Unit/AddressTest.php`). Done: ZIP+4 dash, the display line, phone and fax dashes, no fax, the Google Maps link, a 5-digit ZIP, and a foreign address.
