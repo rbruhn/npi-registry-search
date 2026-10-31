@@ -305,7 +305,16 @@ Concerns:
   - **Country only outside the U.S.,** like a mailing label. We don't search by country, but a provider can still have a foreign address (the API returns them for `country_code=CA`).
   - **Map link to Google Maps,** opening in a new tab. The official provider page's "View Map" also goes to Google Maps, after a "you are leaving this site" dialog; ours opens in a new tab, like our other outside links, so no dialog is needed.
 
-### 4. Search validation (`SearchCriteria::rules()`, used by both pages)
+### 4. Search validation (`SearchCriteria::validator()`, used by both pages)
+
+**How it's organized:**
+- `SearchCriteria::validator($input)` cleans raw input with `fromArray()`, then validates it with `rules()` and `messages()`. The search form uses it, and so will the results page for a hand-edited URL, so both show the same wording.
+- **The format rules are rule classes** in `app/Npi/Rules/`, each owning its pattern and its message: `NpiNumber` (exactly 10 digits), `ZipCode` (5 or 9 digits, or `21*`) and `SearchText` (the API's characters, the trailing-`*` rule and a length limit, with an option for `@` in organization names).
+  - **Why classes:** each pattern sits next to the message that explains it, and `rules()` reads like a description (`'number' => [new NpiNumber]`) instead of a list of long regular expressions.
+- **The cross-field and list rules stay Laravel built-ins** (`required_without_all`, `prohibits`, `prohibited_if`, `Rule::in`, `max`), with their wording in `SearchCriteria::messages()`.
+  - **Why not classes too:** the built-ins already say exactly what they do; rewriting them would mean re-implementing Laravel.
+- **The wording is plain** ("An NPI number is exactly 10 digits.") instead of Laravel's defaults ("The number field format is invalid."), and each field gets one message: `SearchText` checks the length first, so a long value with a bad character isn't reported twice.
+
 
 **Why validate here at all:** mirroring the API's rules gives the user a clear message next to the right field, and saves a request against the hourly limit. The results page re-validates because its URL can be edited.
 
@@ -348,15 +357,23 @@ Concerns:
   - **Why these characters:** they're taken from the API docs, so valid searches like "O'Brien", "Smith-Jones", "CVS/pharmacy" and "Smith & Sons, LLC" aren't blocked. Blocking all symbols would block real names.
   - **Why only A–Z:** the API rejects accented letters; `fromArray()` has already converted them.
   - Rejected as a result: `< > { } $ % \ | =`, line breaks, null bytes and other control characters, and anything over 100 characters. `../../etc/passwd` is accepted as a name, since it's made of allowed characters, and that's harmless: it's only ever sent to CMS as an encoded search value, never used as a path.
-  - **How the pattern is written:** anchored with `\A` and `\z`, not `^` and `$`, because `$` also matches just before a trailing newline. The rules are arrays, not `'max:100|regex:…'` strings, because the pattern contains `|`. `max:100` is a separate rule so a long value gets a clear message.
+  - **How the pattern is written** (in `SearchText`): anchored with `\A` and `\z`, not `^` and `$`, because `$` also matches just before a trailing newline. The special characters are escaped with `preg_quote()`, and the length is checked before the pattern so a long value gets the clear "Use 100 characters or fewer." message.
 - If the API still returns an error, show its messages on the results page with a Modify search link.
 
 ### 5. `SearchForm` Livewire page component (`/`)
 
 - The search fields are public properties bound to the URL with `#[Url]`.
   - **Why:** Livewire sends its updates as POST requests (to `/livewire/update`), just like the official site. `#[Url]` keeps the typed values in the address bar, so **Modify search** can link to `/?…criteria…` and get the form filled in, and Back from the results returns to a filled-in form.
-- `search()`: validate with `SearchCriteria::rules()`, then redirect to `/results` with `SearchCriteria::toArray()` and page 1.
-- The form hides the fields that don't apply to the chosen provider type.
+- **It never calls CMS.** It validates, then sends a valid search to `/results`, which does the searching.
+- `search()`: clears old errors, cleans the form's values with `SearchCriteria::fromArray()`, validates them with `SearchCriteria::rules()`, then redirects to `/results` with `SearchCriteria::toArray()`.
+  - **Why clean before validating:** the form then behaves exactly like a hand-edited results URL (accents converted, codes uppercased, the ZIP+4 dash dropped), and what's validated is what's sent.
+  - **Why clear old errors first:** fixing one field mustn't leave its old error showing.
+- **Error names:** validation uses the API's field names (`last_name`), but the form's properties use PHP names (`lastName`), and an error only shows next to its field when the names match. So each error is reported under the property's name, from one `PROPERTIES` map. A whole-search error stays `search` and shows at the top of the form.
+- **Filling in from the URL** (`mount()`): Modify search and hand-edited links go through `SearchCriteria::fromArray()` first, so unknown keys and non-text values are ignored and codes are uppercased.
+  - **Why:** a dropdown can only show a value that matches one of its options exactly, so `fl` would quietly show as "Any".
+- **Changing the provider type clears the name fields that don't apply** (Individual clears organization name; Organization clears first name, last name and exact first name), and the form hides them.
+  - **Why:** otherwise a hidden value would still be sent and fail validation on a field the user can't see.
+- **More filters opens by itself** when provider type, organization name or address type has a value, so after Modify search no value is hidden in a closed section.
 - Search shows a loading state and is disabled while the request runs.
 
 ### 6. `SearchResults` Livewire page component (`/results`)
@@ -490,10 +507,15 @@ Concerns:
   - Done: at least one real field (each real field alone passes; state, provider type, address type and exact first name alone fail); mixing person and organization fields, with matching combinations accepted; exact first name only `1`, and accepted without a usable first name.
   - The "accepts both provider types" test checks the types alongside a taxonomy, not a last name, since a last name now conflicts with Organization. The rejection of that combination has its own test.
   - Done: taxonomy description has only a 200-character limit; its characters are left to the API.
-- **Search form:**
-  - A valid search redirects to `/results` with the criteria in the URL and no API call of its own.
-  - An invalid search stays on the form with the errors.
-  - `/?…criteria…` loads the form filled in.
+  - Messages (`tests/Feature/SearchCriteriaMessagesTest.php`). Done: the exact wording for each of 16 problems, one message per field, and validation of the cleaned input (Muñoz passes as Munoz).
+  - The move to rule classes kept every existing rules, form and `SearchCriteria` test unchanged and passing, which shows it didn't change what's accepted or rejected.
+- **Search form** (`tests/Feature/SearchFormTest.php`). Done:
+  - `/` shows the form; a valid search redirects to `/results` with the cleaned criteria in the URL and no call to CMS; exact first name goes as `exact_first_name=1`.
+  - An empty form gets the error at the top; field errors appear next to their fields; the person-and-organization conflict goes on organization name; old errors are cleared before checking again.
+  - Changing the provider type clears and hides the fields that no longer apply; More filters opens when one of its fields has a value.
+  - `/?…` fills the form in, cleaned the same way; unknown and non-text values are ignored; a `<script>` in the URL comes out escaped; Clear resets every field and error.
+  - Seven of these tests passed before the code was written, because the prototype already had that behavior. Mutation testing confirmed they catch a broken version, and found two gaps (stale errors, More filters opening), now covered.
+  - **Accepted mutation survivors:** the properties' defaults and `#[Url]` settings ("uncovered" for the same class-loading reason as constants; the defaults are replaced in `mount()`, and `except:` only affects the address bar in the browser); `navigate: true` on the redirect (a smoother page switch in the browser, same target); a missing exact first name in the URL (unchecked either way).
 - **Results page:**
   - Shows 50 with the right "Results" heading and the search summary.
   - A hand-edited URL with valid criteria runs that search; with invalid criteria it shows the errors and makes no API call.

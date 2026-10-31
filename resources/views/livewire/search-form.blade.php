@@ -5,6 +5,10 @@
     </p>
 
     <form wire:submit="search" class="mt-6 space-y-5" novalidate>
+        @error('search')
+            <x-alert type="error">{{ $message }}</x-alert>
+        @enderror
+
         <x-form.fieldset legend="Provider">
             <x-form.text-input name="number" label="NPI number" wire:model="number"
                                inputmode="numeric" maxlength="10" autocomplete="off" />
