@@ -218,6 +218,7 @@ Concerns:
 - **Malformed responses:** a missing `results` key is treated as no results, not a crash.
 - **Caching:** each search and page is cached for 1 hour (`services.npi_registry.cache_seconds`), keyed by `SearchCriteria::cacheKey()` plus the page number (after clamping, so page 99 and page 24 share an entry).
   - **What's cached is CMS's raw `results` list, not `Provider` objects.** `Provider`s are rebuilt from it on every request. **Why:** a change to `Provider` takes effect at once instead of an hour-old cached object being shown, and plain arrays can't break when a class changes.
+  - **The cache is kept in files** (`CACHE_STORE=file`), and so are sessions. **Why:** with nothing else to store, the app needs no database or Redis to run, so setting it up is clone, `composer setup`, `php artisan serve`. A busier deployment could switch to Redis by changing `.env`, without a code change.
   - **Failures are never cached.** No response, busy, server errors and API errors about the search all throw before anything is stored, so the next attempt asks CMS again. **Why:** a brief outage mustn't stick for an hour.
   - **Why:** CMS limits queries per hour, and Previous, refresh, Back and expanding a provider (each of which re-renders the component) would otherwise repeat calls. The data is public and refreshed daily, so an hour-old copy is fine.
 
@@ -365,7 +366,7 @@ Concerns:
 - The search fields are public properties bound to the URL with `#[Url]`.
   - **Why:** Livewire sends its updates as POST requests (to `/livewire/update`), just like the official site. `#[Url]` keeps the typed values in the address bar, so **Modify search** can link to `/?…criteria…` and get the form filled in, and Back from the results returns to a filled-in form.
 - **It never calls CMS.** It validates, then sends a valid search to `/results`, which does the searching.
-- `search()`: clears old errors, cleans the form's values with `SearchCriteria::fromArray()`, validates them with `SearchCriteria::rules()`, then redirects to `/results` with `SearchCriteria::toArray()`.
+- `search()`: clears old errors, validates the form's values with `SearchCriteria::validator()` (which cleans them with `fromArray()` first, the same as the results page), then redirects to `/results` with `SearchCriteria::fromArray()->toArray()`.
   - **Why clean before validating:** the form then behaves exactly like a hand-edited results URL (accents converted, codes uppercased, the ZIP+4 dash dropped), and what's validated is what's sent.
   - **Why clear old errors first:** fixing one field mustn't leave its old error showing.
 - **Error names:** validation uses the API's field names (`last_name`), but the form's properties use PHP names (`lastName`), and an error only shows next to its field when the names match. So each error is reported under the property's name, from one `PROPERTIES` map. A whole-search error stays `search` and shows at the top of the form.
@@ -468,8 +469,8 @@ Concerns:
   - `summary()` labels each field, shows codes as labels and the ZIP+4 with a dash, and adds "(exact)" only when it applies (Feature test, since the labels come from config).
   - The same search gives the same cache key however it was typed; a different search gives a different key; searches that send the same API query share a key.
 - **Mutation testing on SearchCriteria** (`vendor/bin/pest --mutate --everything`, Oct 30, 2026):
-  - Found one real gap: changing the extra characters in `nameRules()` could quietly allow `!` in names, and no test noticed. Fixed by adding `smith!` to the hostile-values dataset.
-  - **Accepted survivors:** removing or moving the `npi-search:` prefix in `cacheKey()`. The prefix only makes this app's keys easy to spot in the cache; Laravel's own cache prefix keeps apps apart (Redis is shared between sites here). Testing the exact key text would pin an implementation detail without protecting any behavior.
+  - Found one real gap: changing the extra characters allowed in names (then in `nameRules()`, now the `SearchText` rule) could quietly allow `!` in names, and no test noticed. Fixed by adding `smith!` to the hostile-values dataset.
+  - **Accepted survivors:** removing or moving the `npi-search:` prefix in `cacheKey()`. The prefix only makes this app's keys easy to spot in the cache; Laravel's own cache prefix keeps apps apart if a cache store is ever shared. Testing the exact key text would pin an implementation detail without protecting any behavior.
   - The `FIELDS` and `SEARCHABLE_FIELDS` lists show as "uncovered": PHP evaluates constants when the class loads, so coverage can't attribute them to a test. They're tested in practice; removing a field breaks several tests.
   - Every other mutation of `SearchCriteria` was caught.
 - **Mutation testing on Provider, Address and Endpoint** (Oct 30, 2026):
@@ -535,7 +536,7 @@ Concerns:
 ## Out of scope
 
 - Authentication.
-- A database (there's nothing to store).
+- A database. There's nothing to store: searches live in the URL, and results in the one-hour file cache (see `NpiRegistry`).
 - Exporting results.
 - Country search (`country_code`). The spec's field list doesn't include it, BetterRX's users search U.S. providers, and doing it properly means a 240-country list that hides State for other countries (the API only accepts U.S. state codes, and only allows Country alone when it isn't US). The State select is labeled "State (U.S.)" to make this clear.
 - Searching by authorized official name (`name_purpose=AO`).
