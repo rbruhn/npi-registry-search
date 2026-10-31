@@ -355,8 +355,16 @@ Concerns:
 
 - The search fields are public properties bound to the URL with `#[Url]`.
   - **Why:** Livewire sends its updates as POST requests (to `/livewire/update`), just like the official site. `#[Url]` keeps the typed values in the address bar, so **Modify search** can link to `/?…criteria…` and get the form filled in, and Back from the results returns to a filled-in form.
-- `search()`: validate with `SearchCriteria::rules()`, then redirect to `/results` with `SearchCriteria::toArray()` and page 1.
-- The form hides the fields that don't apply to the chosen provider type.
+- **It never calls CMS.** It validates, then sends a valid search to `/results`, which does the searching.
+- `search()`: clears old errors, cleans the form's values with `SearchCriteria::fromArray()`, validates them with `SearchCriteria::rules()`, then redirects to `/results` with `SearchCriteria::toArray()`.
+  - **Why clean before validating:** the form then behaves exactly like a hand-edited results URL (accents converted, codes uppercased, the ZIP+4 dash dropped), and what's validated is what's sent.
+  - **Why clear old errors first:** fixing one field mustn't leave its old error showing.
+- **Error names:** validation uses the API's field names (`last_name`), but the form's properties use PHP names (`lastName`), and an error only shows next to its field when the names match. So each error is reported under the property's name, from one `PROPERTIES` map. A whole-search error stays `search` and shows at the top of the form.
+- **Filling in from the URL** (`mount()`): Modify search and hand-edited links go through `SearchCriteria::fromArray()` first, so unknown keys and non-text values are ignored and codes are uppercased.
+  - **Why:** a dropdown can only show a value that matches one of its options exactly, so `fl` would quietly show as "Any".
+- **Changing the provider type clears the name fields that don't apply** (Individual clears organization name; Organization clears first name, last name and exact first name), and the form hides them.
+  - **Why:** otherwise a hidden value would still be sent and fail validation on a field the user can't see.
+- **More filters opens by itself** when provider type, organization name or address type has a value, so after Modify search no value is hidden in a closed section.
 - Search shows a loading state and is disabled while the request runs.
 
 ### 6. `SearchResults` Livewire page component (`/results`)
@@ -490,10 +498,13 @@ Concerns:
   - Done: at least one real field (each real field alone passes; state, provider type, address type and exact first name alone fail); mixing person and organization fields, with matching combinations accepted; exact first name only `1`, and accepted without a usable first name.
   - The "accepts both provider types" test checks the types alongside a taxonomy, not a last name, since a last name now conflicts with Organization. The rejection of that combination has its own test.
   - Done: taxonomy description has only a 200-character limit; its characters are left to the API.
-- **Search form:**
-  - A valid search redirects to `/results` with the criteria in the URL and no API call of its own.
-  - An invalid search stays on the form with the errors.
-  - `/?…criteria…` loads the form filled in.
+- **Search form** (`tests/Feature/SearchFormTest.php`). Done:
+  - `/` shows the form; a valid search redirects to `/results` with the cleaned criteria in the URL and no call to CMS; exact first name goes as `exact_first_name=1`.
+  - An empty form gets the error at the top; field errors appear next to their fields; the person-and-organization conflict goes on organization name; old errors are cleared before checking again.
+  - Changing the provider type clears and hides the fields that no longer apply; More filters opens when one of its fields has a value.
+  - `/?…` fills the form in, cleaned the same way; unknown and non-text values are ignored; a `<script>` in the URL comes out escaped; Clear resets every field and error.
+  - Seven of these tests passed before the code was written, because the prototype already had that behavior. Mutation testing confirmed they catch a broken version, and found two gaps (stale errors, More filters opening), now covered.
+  - **Accepted mutation survivors:** the properties' defaults and `#[Url]` settings ("uncovered" for the same class-loading reason as constants; the defaults are replaced in `mount()`, and `except:` only affects the address bar in the browser); `navigate: true` on the redirect (a smoother page switch in the browser, same target); a missing exact first name in the URL (unchecked either way).
 - **Results page:**
   - Shows 50 with the right "Results" heading and the search summary.
   - A hand-edited URL with valid criteria runs that search; with invalid criteria it shows the errors and makes no API call.

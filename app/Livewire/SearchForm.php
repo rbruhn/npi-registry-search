@@ -2,13 +2,39 @@
 
 namespace App\Livewire;
 
+use App\Npi\Data\SearchCriteria;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\View\View;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
+/**
+ * The search page (/). It validates with SearchCriteria's rules and sends a
+ * valid search to /results with the criteria in the URL; it never calls CMS.
+ */
 #[Title('Search')]
 class SearchForm extends Component
 {
+    /**
+     * Each search field (the API's name, used in URLs and validation) and the
+     * property that holds it on this form. Errors are reported under the
+     * property name so they show next to the right field.
+     */
+    private const PROPERTIES = [
+        'number' => 'number',
+        'enumeration_type' => 'enumerationType',
+        'taxonomy_description' => 'taxonomyDescription',
+        'first_name' => 'firstName',
+        'exact_first_name' => 'exactFirstName',
+        'last_name' => 'lastName',
+        'organization_name' => 'organizationName',
+        'city' => 'city',
+        'state' => 'state',
+        'postal_code' => 'postalCode',
+        'address_purpose' => 'addressPurpose',
+    ];
+
     #[Url(as: 'number', except: '')]
     public string $number = '';
 
@@ -43,26 +69,60 @@ class SearchForm extends Component
     public string $addressPurpose = '';
 
     /**
-     * Prototype: sends the filled-in fields to the results page as-is.
-     * Validation and SearchCriteria come with the test-first build.
+     * Fills the form from the URL (Modify search, or a hand-edited link),
+     * cleaned the same way as a search: unknown keys and non-text values are
+     * ignored, and codes are uppercased so the dropdowns can show them.
+     */
+    public function mount(): void
+    {
+        $values = SearchCriteria::fromArray(request()->query())->toArray();
+
+        foreach (self::PROPERTIES as $field => $property) {
+            $this->{$property} = $property === 'exactFirstName'
+                ? ($values[$field] ?? '') === '1'
+                : $values[$field] ?? '';
+        }
+    }
+
+    /**
+     * Validates the cleaned-up search and, if it's valid, sends it to the
+     * results page.
      */
     public function search(): void
     {
-        $query = array_filter([
-            'number' => $this->number,
-            'enumeration_type' => $this->enumerationType,
-            'taxonomy_description' => $this->taxonomyDescription,
-            'first_name' => $this->firstName,
-            'exact_first_name' => $this->exactFirstName ? '1' : '',
-            'last_name' => $this->lastName,
-            'organization_name' => $this->organizationName,
-            'city' => $this->city,
-            'state' => $this->state,
-            'postal_code' => $this->postalCode,
-            'address_purpose' => $this->addressPurpose,
-        ], fn (string $value) => $value !== '');
+        $this->resetValidation();
 
-        $this->redirectRoute('results', $query, navigate: true);
+        $criteria = SearchCriteria::fromArray($this->fieldValues());
+        $validator = Validator::make($criteria->toArray(), SearchCriteria::rules());
+
+        if ($validator->fails()) {
+            foreach ($validator->errors()->messages() as $field => $messages) {
+                foreach ($messages as $message) {
+                    $this->addError(self::PROPERTIES[$field] ?? $field, $message);
+                }
+            }
+
+            return;
+        }
+
+        $this->redirectRoute('results', $criteria->toArray(), navigate: true);
+    }
+
+    /**
+     * Clears the name fields that don't apply to the chosen provider type, so
+     * a hidden value can't be sent and fail validation.
+     */
+    public function updatedEnumerationType(string $type): void
+    {
+        if ($type === 'NPI-1') {
+            $this->organizationName = '';
+        }
+
+        if ($type === 'NPI-2') {
+            $this->firstName = '';
+            $this->lastName = '';
+            $this->exactFirstName = false;
+        }
     }
 
     public function clear(): void
@@ -78,8 +138,26 @@ class SearchForm extends Component
             || $this->addressPurpose !== '';
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.search-form');
+    }
+
+    /**
+     * The form's values under their search field names, as text.
+     *
+     * @return array<string, string>
+     */
+    private function fieldValues(): array
+    {
+        $values = [];
+
+        foreach (self::PROPERTIES as $field => $property) {
+            $values[$field] = $property === 'exactFirstName'
+                ? ($this->exactFirstName ? '1' : '')
+                : $this->{$property};
+        }
+
+        return $values;
     }
 }
