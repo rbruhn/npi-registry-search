@@ -45,7 +45,7 @@ php artisan test
 
 The suite never calls the real API: the NPI Registry is faked with fixture files that copy the exact structure of real responses but contain fake people (fake NPIs start with 9, which no real NPI does).
 
-It includes a few browser tests (`tests/Browser`), which drive a real Chromium through Pest's browser plugin to check what only a browser can show: the address bar and Back button while paging, clicking a provider open, scrolling and JavaScript errors. CMS is faked for them too. A failed browser test saves a screenshot in `tests/Browser/Screenshots`; `vendor/bin/pest tests/Browser --headed` shows the browser while they run. Each run leaves a Playwright server process running (the plugin's behavior); `pkill -f "playwright run-server"` stops them.
+It includes a few browser tests (`tests/Browser`), which drive a real Chromium through Pest's browser plugin to check what only a browser can show: the address bar and Back button while paging, clicking a provider open, scrolling and JavaScript errors. CMS is faked for them too. A failed browser test saves a screenshot in `tests/Browser/Screenshots`; `vendor/bin/pest tests/Browser --headed` shows the browser while they run.
 
 ```bash
 php artisan test --group=live
