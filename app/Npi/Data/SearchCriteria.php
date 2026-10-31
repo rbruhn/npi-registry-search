@@ -3,6 +3,7 @@
 namespace App\Npi\Data;
 
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 readonly class SearchCriteria
 {
@@ -49,6 +50,12 @@ readonly class SearchCriteria
 
             $value = trim(self::toAscii($input[$field]));
 
+            // The API ignores case in these codes, so fl and FL are one search
+            // with one URL and one cache key.
+            if (in_array($field, ['enumeration_type', 'state', 'address_purpose'], true)) {
+                $value = strtoupper($value);
+            }
+
             // ZIP+4 is usually typed with a dash; the API takes digits only.
             if ($field === 'postal_code') {
                 $value = preg_replace('/\A(\d{5})-(\d{4})\z/', '$1$2', $value);
@@ -91,12 +98,16 @@ readonly class SearchCriteria
     {
         return [
             'number' => ['regex:/\A\d{10}\z/'],
+            // The same lists that fill the form's dropdowns.
+            'enumeration_type' => [Rule::in(array_keys(config('npi.provider_types')))],
             'first_name' => self::nameRules(),
             'last_name' => self::nameRules(),
             'organization_name' => self::nameRules('@'),
             'city' => self::nameRules(),
+            'state' => [Rule::in(array_keys(config('npi.states')))],
             // 5 or 9 digits, or a trailing * wildcard after at least 2 digits.
             'postal_code' => ['regex:/\A(?:\d{5}|\d{9}|\d{2,}\*)\z/'],
+            'address_purpose' => [Rule::in(array_keys(config('npi.address_purposes')))],
         ];
     }
 

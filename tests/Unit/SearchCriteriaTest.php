@@ -56,6 +56,24 @@ it('leaves a dash anywhere else in a ZIP for validation to reject', function () 
         ->toBe(['postal_code' => '323-04']);
 });
 
+it('uppercases state, provider type and address type codes', function () {
+    // The API ignores case, so fl and FL are the same search and should
+    // share one URL and one cache key.
+    $criteria = SearchCriteria::fromArray([
+        'enumeration_type' => 'npi-1',
+        'last_name' => 'smith',
+        'state' => 'fl',
+        'address_purpose' => 'primary',
+    ]);
+
+    expect($criteria->toArray())->toBe([
+        'enumeration_type' => 'NPI-1',
+        'last_name' => 'smith',
+        'state' => 'FL',
+        'address_purpose' => 'PRIMARY',
+    ]);
+});
+
 it('ignores a field given as an array instead of failing', function () {
     // A hand-edited URL such as /results?last_name[]=smith&city=Tallahassee
     $criteria = SearchCriteria::fromArray([

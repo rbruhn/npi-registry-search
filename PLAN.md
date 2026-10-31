@@ -149,6 +149,7 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 **Criteria rules**
 - State, provider type and address type are not enough on their own, alone or together. At least one other field is needed.
+- The codes are case-insensitive (`fl`, `npi-1` and `primary` work). An unknown state such as `XX` returns 0 results without an error.
 - Taxonomy description matches part of a description ("pharm" finds pharmacists and pharmacies).
 
 **Data**
@@ -205,7 +206,8 @@ Concerns:
 2. **Accepts only strings.** A query string can also produce arrays (`?last_name[]=smith`). Casting an array to a string gives the text "Array" (a search for providers named Array) or, in the running app, an error page. Non-strings are skipped.
 3. **Converts accented letters to plain ones** (Muñoz → Munoz, and a curly apostrophe ’ → '). The API rejects accented letters and stores names without them, so the official site finds nothing for Muñoz. Only non-ASCII characters are converted: converting the whole value would also silently strip control characters such as null bytes, and those must reach validation and be rejected rather than quietly cleaned.
 4. **Trims whitespace** and treats a blank value as not given.
-5. **Drops the dash from a ZIP+4** (32304-1669 → 323041669), the way people and the Postal Service write it; the API takes digits only. Only that exact shape is changed. Any other dash (323-04) is left for validation to reject, because it's a typo, not a format.
+5. **Uppercases the state, provider type and address type codes** (`fl` → `FL`, `npi-1` → `NPI-1`). The API ignores case in these, so they're the same search and should share one URL and one cache key, and validation only has to know the uppercase codes. Names and cities are left as typed.
+6. **Drops the dash from a ZIP+4** (32304-1669 → 323041669), the way people and the Postal Service write it; the API takes digits only. Only that exact shape is changed. Any other dash (323-04) is left for validation to reject, because it's a typo, not a format.
 
 The values always come back in `FIELDS` order, whatever order the input used.
 - **Why:** the same search always produces the same URL and the same cache key.
@@ -261,8 +263,10 @@ Concerns:
   - **Why the label:** the official site's "Exact Matches only" claims to apply to every field, but the API only documents the first-name alias switch. The label says what the box really does.
 - **NPI:** exactly 10 digits. No wildcard: the API only allows wildcards in names, cities and ZIP.
 - **ZIP:** 5 or 9 digits, or 2+ digits followed by `*` (the docs' example is "21*"). A ZIP+4 with a dash is accepted because `fromArray()` has already removed the dash.
-- **State:** one of the API's state codes, picked from a select.
-- **Provider type** and **address type:** picked from selects. Only the listed values are accepted.
+- **State, provider type and address type:** must be one of the codes in `config/npi.php` (`Rule::in()` on the list's keys).
+  - **Why the config lists:** they're the same lists that fill the form's dropdowns, so the form and validation can't disagree.
+  - **Why validate a dropdown at all:** the results URL can be edited. And for state it matters more than it looks: the API answers an unknown state like `XX` with 0 results and no error, so without our check a typo would show a misleading "No providers found".
+  - "Any" in the form means the field is left out, so `ANY` as a value is rejected.
 - **Names and city:** letters A–Z, digits, spaces and the API's allowed special characters `& ' : , / - ( ) . # " ;` (`@` too, in organization name only). An optional trailing `*` is allowed only after 2+ characters. Max length 100.
   - **Why these characters:** they're taken from the API docs, so valid searches like "O'Brien", "Smith-Jones", "CVS/pharmacy" and "Smith & Sons, LLC" aren't blocked. Blocking all symbols would block real names.
   - **Why only A–Z:** the API rejects accented letters; `fromArray()` has already converted them.
@@ -353,6 +357,7 @@ Concerns:
   - Ignores a field given as an array.
   - Converts accented letters; keeps a straight apostrophe and straightens a curly one.
   - Drops the dash from a ZIP+4 only; a dash anywhere else is left for validation.
+  - Uppercases the state, provider type and address type codes.
 - **SearchCriteria (still to come):**
   - Only whitelisted, non-empty params are sent.
   - `toUrl()` round-trips through `fromArray()`.
@@ -375,8 +380,8 @@ Concerns:
   - ZIP formatting.
   - Missing fields.
 - **Validation rules:**
-  - Done: hostile values rejected in all four name and city fields; real names and places accepted; NPI exactly 10 digits; ZIP shapes, including wildcards and ZIP+4 with a dash.
-  - Still to come: state, provider type and address type values; at least one real criterion; state, provider type or address type alone; mixing individual and organization fields; exact first name.
+  - Done: hostile values rejected in all four name and city fields; real names and places accepted; NPI exactly 10 digits; ZIP shapes, including wildcards and ZIP+4 with a dash; state, provider type and address type only from the config lists (every state checked).
+  - Still to come: at least one real criterion; state, provider type or address type alone; mixing individual and organization fields; exact first name.
 - **Search form:**
   - A valid search redirects to `/results` with the criteria in the URL and no API call of its own.
   - An invalid search stays on the form with the errors.

@@ -78,6 +78,46 @@ it('rejects any other ZIP', function (string $zip) {
     'dash in the wrong place' => '323-04',
 ]);
 
+// The select fields are tested alongside a last name, since none of them
+// may be searched on its own.
+
+it('accepts every state code on the list', function () {
+    foreach (array_keys(config('npi.states')) as $state) {
+        expect(errorsFor(['last_name' => 'smith', 'state' => $state]))->toBe([], "State {$state}");
+    }
+});
+
+it('rejects a state that is not on the list', function (string $state) {
+    expect(errorsFor(['last_name' => 'smith', 'state' => $state]))->toHaveKey('state');
+})->with([
+    'unknown code' => 'XX',
+    'full name' => 'Florida',
+    'one letter' => 'F',
+    'Canadian province' => 'ON',
+]);
+
+it('accepts both provider types', function (string $type) {
+    expect(errorsFor(['last_name' => 'smith', 'enumeration_type' => $type]))->toBe([]);
+})->with(['NPI-1', 'NPI-2']);
+
+it('rejects any other provider type', function (string $type) {
+    expect(errorsFor(['last_name' => 'smith', 'enumeration_type' => $type]))->toHaveKey('enumeration_type');
+})->with([
+    'unknown type' => 'NPI-3',
+    'label instead of code' => 'Individual',
+]);
+
+it('accepts the four address types', function (string $purpose) {
+    expect(errorsFor(['city' => 'Tallahassee', 'address_purpose' => $purpose]))->toBe([]);
+})->with(['PRIMARY', 'SECONDARY', 'LOCATION', 'MAILING']);
+
+it('rejects any other address type', function (string $purpose) {
+    expect(errorsFor(['city' => 'Tallahassee', 'address_purpose' => $purpose]))->toHaveKey('address_purpose');
+})->with([
+    'unknown type' => 'HOME',
+    'the form\'s "Any" label' => 'ANY',
+]);
+
 it('accepts real names and places', function (string $field, string $value) {
     expect(errorsFor([$field => $value]))->toBe([]);
 })->with([
