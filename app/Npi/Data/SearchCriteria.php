@@ -35,9 +35,11 @@ readonly class SearchCriteria
 
     /**
      * The text fields that match by their start unless the search is exact,
-     * like the official site's default.
+     * like the official site's default. Not first name: sent as typed, the
+     * API already matches similar names and nicknames (ROB finds ROBERT and
+     * BOBBY), and a * would switch that matching off (PLAN.md, B6).
      */
-    private const array STARTS_WITH_FIELDS = ['first_name', 'last_name', 'organization_name', 'city', 'postal_code'];
+    private const array STARTS_WITH_FIELDS = ['last_name', 'organization_name', 'city', 'postal_code'];
 
     /**
      * The results-per-page choices. Each divides the API's 1,200-result
@@ -200,11 +202,12 @@ readonly class SearchCriteria
      * The search's part of the API request. The service adds version, limit
      * and skip.
      *
-     * Like the official site, a search matches by the start of each text
-     * field unless it's exact (PLAN.md, D2): names, organization name, city
-     * and a 5-digit ZIP get a trailing *. An exact search sends every value as
-     * typed, with nicknames off (use_first_name_alias=False) for a first name
-     * that isn't a wildcard, since the API ignores the setting for wildcards.
+     * Like the official site's default (PLAN.md, D2, D3): last name,
+     * organization name, city and a 5-digit ZIP get a trailing * so they match
+     * by their start, and the first name is sent as typed so the API matches
+     * similar names and nicknames. An exact search sends every value as typed,
+     * with nicknames off (use_first_name_alias=False) for a first name that
+     * isn't a wildcard, since the API ignores the setting for wildcards.
      *
      * @return array<string, string>
      */
