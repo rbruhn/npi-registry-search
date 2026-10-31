@@ -157,7 +157,10 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 ## Steps and their security, data-integrity and failure concerns
 
-### 1. `NpiRegistry` service (`app/Services/NpiRegistry.php`)
+**Where the code lives:** everything that talks to CMS or holds its data is in one feature folder, `app/Npi/`: the `NpiRegistry` service and its exception at the top, and the readonly value classes `SearchCriteria` and `Provider` in `app/Npi/Data/`. The Livewire pages are in `app/Livewire/`.
+- **Why:** it's the same layout as WeDigBio Reports' `app/Ingestion/` (with `Data/` for readonly classes), and it shows the app's shape at a glance: the UI in one place, the API in another.
+
+### 1. `NpiRegistry` service (`app/Npi/NpiRegistry.php`)
 
 - `search(SearchCriteria $criteria, int $page = 1): array` returns `Provider[]` (50 per page).
 - No separate lookup method. **Why:** the details come from the search results already on the page, so a second API call would only use up the rate limit.
@@ -181,7 +184,7 @@ Concerns:
 - **Caching:** cache each `(criteria, page)` response for 1 hour.
   - **Why:** CMS limits queries per hour, and Previous, refresh, Back and expanding a provider (each of which re-renders the component) would otherwise repeat calls. The data is public and refreshed daily, so an hour-old copy is fine.
 
-### 2. `SearchCriteria` value object (`app/Data/SearchCriteria.php`)
+### 2. `SearchCriteria` value object (`app/Npi/Data/SearchCriteria.php`)
 
 - Readonly class holding the trimmed search values.
 - `fromArray(array $input)` builds it from the form or the results URL, reading only the known field names.
@@ -190,7 +193,7 @@ Concerns:
 
 **Why:** it is the single place that decides which parameters reach the API and which fields a URL may carry, so the whitelist can be tested on its own. Sharing one set of rules means the form and a hand-edited URL are validated the same way.
 
-### 3. `Provider` value object (`app/Data/Provider.php`)
+### 3. `Provider` value object (`app/Npi/Data/Provider.php`)
 
 - Readonly class built from one API result: `Provider::fromApi(array $result)`.
 
