@@ -1,58 +1,80 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# NPI Registry Search
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Search the CMS [NPI Registry](https://npiregistry.cms.hhs.gov/) by first name, last name, NPI number, taxonomy description, city, state and ZIP, page through the results, and open any provider's details without leaving the list.
 
-## About Laravel
+Laravel 13, Livewire 4, Tailwind 4, Pest 5. Every call to the NPI Registry API is made by the backend. The design, with the reason for each decision, is in [PLAN.md](PLAN.md).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## What it does
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Search** (`/`): the required fields, plus provider type, organization name, address type and an exact-first-name option. Input is checked against the API's documented rules before anything is sent, with a plain message next to each field.
+- **Results** (`/results?…`): 50 providers per page with Previous and Next, up to the API's limit of 1,200. The search and page are in the URL, so refresh, Back and shared links all work.
+- **Provider details**: clicking an NPI opens the provider's details under its row (addresses, taxonomies and licenses, other names, electronic addresses for records exchange) and closing them leaves you where you were. Each panel links to the provider's official registry page.
+- **Match note**: when a search matched a provider's mailing or secondary address rather than their primary practice address, the row says so, instead of showing an address that seems unrelated to the search.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Requirements
 
-## Learning Laravel
+- PHP 8.5 with the `curl`, `intl` and `mbstring` extensions
+- Composer 2
+- Node 24 and npm
+- No database: nothing is stored except a one-hour cache of API responses, kept in files.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Setup
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/rbruhn/npi-registry-search.git
+cd npi-registry-search
+composer setup
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+`composer setup` installs the PHP and JavaScript dependencies, creates `.env` from `.env.example`, generates the app key and builds the front-end assets.
 
-## Contributing
+## Running
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+php artisan serve
+```
 
-## Code of Conduct
+Then open http://localhost:8000. For live reloading of the front end while working on it, run `composer run dev` instead.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Tests
 
-## Security Vulnerabilities
+```bash
+php artisan test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+The suite never calls the real API: the NPI Registry is faked with fixture files that copy the exact structure of real responses but contain fake people (fake NPIs start with 9, which no real NPI does).
 
-## License
+```bash
+php artisan test --group=live
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+A small separate group calls the real API to check that its responses still have the structure the fixtures copy. It's excluded from the normal run and from CI.
+
+```bash
+vendor/bin/pest --mutate --everything
+```
+
+Mutation testing (needs a coverage driver such as PCOV or Xdebug) checks that the tests catch deliberate bugs in the code. The results, and the survivors accepted as harmless, are recorded in PLAN.md.
+
+## How the code is organized
+
+| Where | What |
+|---|---|
+| `app/Npi/NpiRegistry.php` | The only class that calls the API: builds the request, handles errors and retries, caches results |
+| `app/Npi/Data/SearchCriteria.php` | Cleans, validates and translates a search; the one place that decides what reaches the API |
+| `app/Npi/Data/Provider.php` and siblings | One API record turned into what the pages show |
+| `app/Npi/Rules/` | Validation rules for NPI numbers, ZIP codes and name or city text |
+| `app/Livewire/` | The search form and results pages |
+| `resources/views/components/` | Blade components for the form, results, rows and provider details |
+
+## Key decisions
+
+Each is explained in full in [PLAN.md](PLAN.md).
+
+- **The search goes in the URL.** Refresh, Back, bookmarks and shared links all work, which the official registry's search does not. NPI data is public; a search involving patient data would never go in a URL.
+- **Previous and Next, not page numbers.** The API returns no total count, so "page 3 of 17" isn't possible without fetching everything.
+- **Details open under the row.** Every search result already holds the whole provider record, so opening details makes no extra request. The official provider page can't be embedded (it forbids framing), so it's linked instead.
+- **Addresses are picked by their label, never their position.** The API's documentation says the practice address is always listed first; across 884 real records it was second 71% of the time.
+- **Validation mirrors the API's documented rules,** so users get a clear message instead of a wasted request. Accented letters, which the API rejects, are converted (Muñoz is searched as Munoz). Taxonomy text is left to the API, which checks it against the official list.
+- **Failures are handled, not cached.** API errors appear next to the field they're about; a slow connection is retried, a busy or failing server is not; results are cached for an hour, because the API is rate-limited, and failures are never cached.
+- **Test data has the API's real structure and fake people.** NPI data is public, but copying real providers' names, addresses and phone numbers into a repository isn't needed to test the code.
