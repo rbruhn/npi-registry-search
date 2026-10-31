@@ -98,8 +98,8 @@ The spec allows a modal, a back button, split view, or another solution, and let
     - The site is a single-page app: the browser loads `/search` once, and its JavaScript does the rest. It has two URLs, but `/results` is never requested from the server. The network log shows only `GET /search`, then a `POST /RegistryBack/search` for the search and another for the More click, while the JavaScript changes the address bar to `/results` itself.
     - The `/results` URL carries no criteria or page. Loading it directly (refresh, bookmark, or a shared link) redirects to `/search` with an empty form, so the search is lost.
     - We page from a server-side page number (no repeat), offer Previous, and keep the criteria and page in the URL.
-- **Provider page** (`/provider-view/{npi}`; checked 1215115373, an organization, and 1104241314, an individual):
-  - Header: name with prefix ("Mr. OSITA ABANAH"). Sex for individuals; "Organization Subpart" for organizations.
+- **Provider page** (`/provider-view/{npi}`; checked one organization and one individual):
+  - Header: name with prefix (e.g. "Mr." before an individual's name). Sex for individuals; "Organization Subpart" for organizations.
   - Summary: NPI, Last Updated, Certification Date.
   - Details: Enumeration Date, NPI Type, Sole Proprietor (individuals), Status.
   - Authorized Official (organizations): name, title, phone.
@@ -140,7 +140,7 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 **Addresses**
 - Each result's `addresses` holds the primary practice location (`address_purpose` LOCATION) and the mailing address (MAILING). Every other practice location is in `practiceLocations`.
-  - The API page's description of the JSON response says the first entry in the `addresses` array is always the primary practice location. In the actual JSON it usually isn't. The search results and the data are correct (every address is labeled with its `address_purpose`); only that sentence about the order is wrong. NPI 1467662064 (Rita Abarbanel) lists MAILING first, and it's the common case, not a rare one. Counted on Oct 30, 2026 across 884 records from five searches (up to 200 each):
+  - The API page's description of the JSON response says the first entry in the `addresses` array is always the primary practice location. In the actual JSON it usually isn't. The search results and the data are correct (every address is labeled with its `address_purpose`); only that sentence about the order is wrong. A Tallahassee pharmacist's record lists MAILING first, and it's the common case, not a rare one. Counted on Oct 30, 2026 across 884 records from five searches (up to 200 each):
 
     | Search | Records | MAILING first | LOCATION first |
     |---|---|---|---|
@@ -245,14 +245,14 @@ The values always come back in `FIELDS` order, whatever order the input used.
 
 Concerns:
 - **Placeholder values:** `"--"` is treated as empty everywhere.
-  - **Why:** otherwise names would show as "Osita Abanah --".
+  - **Why:** otherwise a name would show with a trailing "--", as in "JOHN SAMPLE --".
 - **Codes to labels:** `status` "A" becomes "Active", `sex` "M"/"F" becomes "Male"/"Female", and the enumeration type becomes "Individual" or "Organization".
 - **Display name by type:** NPI-1 is "prefix first middle last suffix, credential" (the list shows it without the prefix). NPI-2 is `organization_name`. The authorized official is never shown as the provider's name, only as a labeled contact for organizations.
   - **Why:** organization records have no first or last name, but they do carry the official's name, which is easy to mistake for the provider's.
 - **Missing fields:** every field is optional in practice. Use null-safe defaults so one odd record can't break the list.
 - **Addresses:** keep the primary practice location, mailing address and every `practiceLocations` entry, each as a small readonly `Address` object (`app/Npi/Data/Address.php`), so views read `$provider->primaryAddress->city` instead of nested arrays.
   - **Picked by label, never by position:** the primary practice address is the `LOCATION` entry and the mailing address the `MAILING` entry of the record's `addresses` list (see API facts: the documented order is wrong for about 7 in 10 records).
-  - **Secondary locations come only from `practiceLocations`.** Those entries are also labeled `LOCATION` (seen in George Armet's record, primary in Madison, secondary in Tallahassee), so the primary must be looked up in `addresses` only; otherwise a secondary location could be shown as the primary.
+  - **Secondary locations come only from `practiceLocations`.** Those entries are also labeled `LOCATION` (seen in a pharmacist's record with the primary in Madison and a secondary location in Tallahassee), so the primary must be looked up in `addresses` only; otherwise a secondary location could be shown as the primary.
   - A record with no addresses gives no primary or mailing address and no secondary list, rather than an error.
 - **Match note:** the list always shows the primary practice address. `matchedElsewhere(SearchCriteria $c)` returns the other address that matched the search, or null, for a note under it ("Matched on mailing address: Tallahassee, FL"):
   - No city, state or ZIP searched: null.
@@ -387,12 +387,16 @@ Concerns:
 
 ## Testing (Pest)
 
-- `Http::preventStrayRequests()` everywhere, and `Http::fake()` with fixture JSON captured from the real API: an individual, an organization, a secondary-location match, and an error response.
-  - **Why:** tests are fast, repeatable, and don't use up the CMS rate limit. Fixtures from real responses keep the fakes honest.
+- `Http::preventStrayRequests()` everywhere, and `Http::fake()` with fixture JSON: an individual, an organization, a secondary-location match, and an error response.
+  - **Why:** tests are fast, repeatable, and don't use up the CMS rate limit.
+- **Fixtures have the real API's structure but fake people** (`tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json`). It was made from a real page of results (Tallahassee pharmacists, Oct 30, 2026) by replacing every name, organization name, street address, phone and fax, license number, the last 4 digits of each ZIP+4, and every NPI. Everything else is exactly as CMS sent it: every field, the address order, the `"--"` placeholders, `practiceLocations` labeled `LOCATION`, missing fields, codes, dates, credentials, taxonomies, cities, states and 5-digit ZIPs.
+  - **Why fake people:** NPI data is public, but many individual providers are sole proprietors whose mailing address may be their home. Copying real names, addresses and phone numbers into a repo shared with others isn't needed to test the code, so the tests don't. Real structure keeps the fakes honest: the quirks the tests rely on are the API's, not invented ones.
+  - **Fake NPIs start with 9.** Real NPIs start with 1 or 2, so a fake one can never point to a real provider.
+  - The only test that sees real data is the opt-in live test, which calls the API and stores nothing.
 - **How the tests are organized:**
   - `tests/Unit/SearchCriteriaTest.php`: what `fromArray()` does to raw input. Plain unit tests, since `SearchCriteria` needs nothing from Laravel there.
   - `tests/Feature/SearchCriteriaRulesTest.php`: the validation rules. Feature tests, because Laravel's validator needs the app booted. A helper, `errorsFor($input)`, runs input through `fromArray()` and then `rules()`, the same order the pages use.
-  - `tests/Unit/ProviderTest.php`: `Provider::fromApi()` on real records. The helper `npiFixtureRecord($npi)` in `tests/Pest.php` pulls one provider's raw record from a saved API page in `tests/Fixtures/npi/`, so tests use what CMS actually sends rather than hand-made arrays.
+  - `tests/Unit/ProviderTest.php`: `Provider::fromApi()` on fixture records. The helper `npiFixtureRecord($npi)` in `tests/Pest.php` pulls one provider's raw record from a saved API page in `tests/Fixtures/npi/`, so tests use what CMS actually sends rather than hand-made arrays.
   - **Pest datasets** run one test against a list of inputs, each with a readable name ("script tag", "apostrophe"). Every rule is tested from both sides: values that must be rejected (hostile and malformed input) and real values that must be accepted (O'Brien, CVS/pharmacy, ZIP+4 with a dash), so the rules can't drift too loose or too strict.
 - **SearchCriteria (`fromArray()`):**
   - Ignores unknown keys, including `limit`, `skip` and `pretty`.
@@ -420,12 +424,12 @@ Concerns:
   - A timeout or rate limit becomes a friendly exception.
   - Responses are cached.
 - **Provider:**
-  - Individual and organization names. Done: middle name and credential (George Effat Abdo, PharmD), prefix only in the full name, the `"--"` suffix ignored (Osita Abanah), and an organization named by its organization name, not its authorized official.
+  - Individual and organization names. Done: middle name and credential ("DREW LEE TESTER, PharmD"), prefix only in the full name, the `"--"` suffix ignored, and an organization named by its organization name, not its authorized official.
   - Authorized official not used as the name.
   - `"--"` placeholders treated as empty.
   - Status, sex and type codes become labels.
   - Match-note rules for each address type, including no note when the primary practice address matched.
-  - Addresses picked by `address_purpose`. Done: mailing listed first (Rita Abarbanel), practice listed first (George Abdo), secondary only from `practiceLocations` (George Armet), none when the list is empty, and a record with no addresses at all.
+  - Addresses picked by `address_purpose`. Done: mailing listed first, practice listed first, secondary only from `practiceLocations`, none when the list is empty, and a record with no addresses at all.
   - Primary taxonomy fallback.
   - Address formatting (`tests/Unit/AddressTest.php`). Done: ZIP+4 dash, the display line, phone and fax dashes, no fax, the Google Maps link, a 5-digit ZIP, and a foreign address.
   - Missing fields.

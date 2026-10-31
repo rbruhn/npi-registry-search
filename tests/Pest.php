@@ -45,12 +45,15 @@ expect()->extend('toBeOne', function () {
 */
 
 /**
- * One provider record, exactly as the NPI Registry API returned it, from a
- * saved page of real results in tests/Fixtures/npi/.
+ * One provider record from a saved page in tests/Fixtures/npi/. The page has
+ * the exact structure of a real NPI Registry response (fields, address order,
+ * "--" placeholders, missing fields), with every name, street address, phone,
+ * license and NPI replaced by fake values. Fake NPIs start with 9, which no
+ * real NPI does.
  *
  * @return array<string, mixed>
  */
-function npiFixtureRecord(string $npi, string $file = 'tallahassee-pharmacists-page-1.json'): array
+function npiFixtureRecord(string $npi, string $file = 'tallahassee-pharmacists-anonymized.json'): array
 {
     $page = json_decode(file_get_contents(__DIR__.'/Fixtures/npi/'.$file), true, flags: JSON_THROW_ON_ERROR);
 

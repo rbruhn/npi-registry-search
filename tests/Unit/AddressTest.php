@@ -4,35 +4,35 @@ use App\Npi\Data\Address;
 use App\Npi\Data\Provider;
 
 it('formats a U.S. address for display', function () {
-    // RITA ABARBANEL's practice address: postal_code 323270706, phone and fax
-    // already dashed, country United States.
-    $address = Provider::fromApi(npiFixtureRecord('1467662064'))->primaryAddress;
+    // MARY JO EXAMPLE's practice address: postal_code 323270002, phone and
+    // fax already dashed, country United States.
+    $address = Provider::fromApi(npiFixtureRecord('9000000002'))->primaryAddress;
 
     expect($address->state)->toBe('FL')
-        ->and($address->postalCode)->toBe('32327-0706')
-        ->and($address->cityStateZip)->toBe('CRAWFORDVILLE, FL 32327-0706')
-        ->and($address->phone)->toBe('850-421-4040')
-        ->and($address->fax)->toBe('850-421-4020')
+        ->and($address->postalCode)->toBe('32327-0002')
+        ->and($address->cityStateZip)->toBe('CRAWFORDVILLE, FL 32327-0002')
+        ->and($address->phone)->toBe('850-555-0105')
+        ->and($address->fax)->toBe('850-555-0106')
         ->and($address->country)->toBeNull();
 });
 
 it('links to the address on Google Maps, like the official registry', function () {
-    $address = Provider::fromApi(npiFixtureRecord('1467662064'))->primaryAddress;
+    $address = Provider::fromApi(npiFixtureRecord('9000000002'))->primaryAddress;
 
     expect($address->mapUrl)
-        ->toBe('https://www.google.com/maps/search/?api=1&query=961%20WOODVILLE%20HWY%2C%20CRAWFORDVILLE%2C%20FL%2032327-0706');
+        ->toBe('https://www.google.com/maps/search/?api=1&query=140%20MOCK%20LN%2C%20CRAWFORDVILLE%2C%20FL%2032327-0002');
 });
 
 it('has no fax when the record has none', function () {
-    // GEORGE ABDO's practice address has no fax_number.
-    expect(Provider::fromApi(npiFixtureRecord('1417552357'))->primaryAddress->fax)->toBeNull();
+    // DREW LEE TESTER's practice address has no fax_number.
+    expect(Provider::fromApi(npiFixtureRecord('9000000003'))->primaryAddress->fax)->toBeNull();
 });
 
 it('adds dashes to a 10-digit phone number given without them', function () {
-    $address = Address::fromApi(['telephone_number' => '8502221963', 'fax_number' => '(850) 222-1964']);
+    $address = Address::fromApi(['telephone_number' => '8505550199', 'fax_number' => '(850) 555-0198']);
 
-    expect($address->phone)->toBe('850-222-1963')
-        ->and($address->fax)->toBe('850-222-1964');
+    expect($address->phone)->toBe('850-555-0199')
+        ->and($address->fax)->toBe('850-555-0198');
 });
 
 it('leaves a 5-digit ZIP as it is', function () {
@@ -44,7 +44,7 @@ it('leaves a 5-digit ZIP as it is', function () {
 
 it('shows the country and keeps the postal code as given for a foreign address', function () {
     $address = Address::fromApi([
-        'address_1' => '123 KING ST W',
+        'address_1' => '100 SAMPLE ST W',
         'city' => 'TORONTO',
         'state' => 'ON',
         'postal_code' => 'M5V 2T6',

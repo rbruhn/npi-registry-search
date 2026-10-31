@@ -43,17 +43,17 @@ it('rejects hostile values in name and city fields', function (string $field, st
 ]);
 
 it('accepts an NPI of exactly 10 digits', function () {
-    expect(errorsFor(['number' => '1104241314']))->toBe([]);
+    expect(errorsFor(['number' => '9000000001']))->toBe([]);
 });
 
 it('rejects an NPI that is not exactly 10 digits', function (string $number) {
     expect(errorsFor(['number' => $number]))->toHaveKey('number');
 })->with([
-    '9 digits' => '110424131',
-    '11 digits' => '11042413145',
-    'letter' => '11042413a4',
-    'space inside' => '11042 41314',
-    'wildcard' => '110424*',
+    '9 digits' => '900000000',
+    '11 digits' => '90000000011',
+    'letter' => '90000000a1',
+    'space inside' => '90000 00001',
+    'wildcard' => '900000*',
 ]);
 
 it('accepts a 5 or 9 digit ZIP, or 2 or more digits followed by *', function (string $zip) {
@@ -89,7 +89,7 @@ it('requires at least one field', function () {
 it('accepts any one real field on its own', function (string $field, string $value) {
     expect(errorsFor([$field => $value]))->toBe([]);
 })->with([
-    'NPI' => ['number', '1104241314'],
+    'NPI' => ['number', '9000000001'],
     'taxonomy' => ['taxonomy_description', 'pharmacist'],
     'first name' => ['first_name', 'robert'],
     'last name' => ['last_name', 'smith'],
