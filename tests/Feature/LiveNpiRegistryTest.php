@@ -88,7 +88,7 @@ it('reaches results past row 1,000 without repeating a page', function () {
     $page21 = $npis(21);
     $page22 = $npis(22);
     $rowsFrom1001 = array_column(Http::get('https://npiregistry.cms.hhs.gov/api/', [
-        'version' => '2.1', 'city' => 'Orange', 'skip' => 1000, 'limit' => 100,
+        'version' => '2.1', 'city' => 'Orange*', 'skip' => 1000, 'limit' => 100,
     ])->json('results'), 'number');
 
     expect($page21)->toHaveCount(50)

@@ -48,7 +48,7 @@ it('sends the search, the API version, 50 per page and skip 0 for the first page
     expect(sentQuery())->toEqual([
         'version' => '2.1',
         'taxonomy_description' => 'pharmacist',
-        'city' => 'Tallahassee',
+        'city' => 'Tallahassee*',
         'state' => 'FL',
         'limit' => '50',
         'skip' => '0',
@@ -85,11 +85,11 @@ it('keeps the page between 1 and 24, whatever it is given', function (int $page,
     'page 1000' => [1000, '1000', '200'],
 ]);
 
-it('sends exact first name as use_first_name_alias=False', function () {
-    search(['first_name' => 'robert', 'exact_first_name' => '1', 'last_name' => 'smith']);
+it('sends exact matches as typed, with use_first_name_alias=False', function () {
+    search(['first_name' => 'robert', 'last_name' => 'smith', 'exact' => '1']);
 
-    expect(sentQuery())->toMatchArray(['first_name' => 'robert', 'use_first_name_alias' => 'False'])
-        ->not->toHaveKey('exact_first_name');
+    expect(sentQuery())->toMatchArray(['first_name' => 'robert', 'use_first_name_alias' => 'False', 'last_name' => 'smith'])
+        ->not->toHaveKey('exact');
 });
 
 it('returns the results as Provider objects, in the order CMS sent them', function () {

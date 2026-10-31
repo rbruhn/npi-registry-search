@@ -17,16 +17,9 @@
 
             @if ($enumerationType !== 'NPI-2')
                 <div class="space-y-2">
-                    <x-form.text-input name="firstName" label="First name" wire:model="firstName"
-                                       hint="Add * after 2 or more letters to match the start, e.g. rob*" />
-                    <div x-data>
-                        <x-form.checkbox name="exactFirstName" label="Exact first name" wire:model="exactFirstName"
-                                         hint="Without this, Robert also finds Bob, Rob and Bobby."
-                                         x-bind:disabled="! $wire.firstName || $wire.firstName.endsWith('*')" />
-                    </div>
+                    <x-form.text-input name="firstName" label="First name" wire:model="firstName" />
                 </div>
-                <x-form.text-input name="lastName" label="Last name" wire:model="lastName"
-                                   hint="Add * after 2 or more letters to match the start, e.g. smi*" />
+                <x-form.text-input name="lastName" label="Last name" wire:model="lastName" />
             @endif
         </x-form.fieldset>
 
@@ -50,7 +43,7 @@
 
                 @if ($enumerationType !== 'NPI-1')
                     <x-form.text-input name="organizationName" label="Organization name" wire:model="organizationName"
-                                       hint="Matches legal, doing-business-as and former names. * works here too." />
+                                       hint="Matches legal, doing-business-as and former names." />
                 @endif
 
                 <x-form.select name="addressPurpose" label="Address type" wire:model="addressPurpose"
@@ -58,6 +51,9 @@
                                hint="Which address the city, state and ZIP must match. Any includes mailing addresses." />
             </div>
         </details>
+
+        <x-form.checkbox name="exact" label="Exact matches only" wire:model="exact"
+                         hint="Unchecked, names, organization name, city and ZIP match by their start: Orange also finds Orange Park. Checked, each must match in full, and first names don't include nicknames (Robert won't find Bob)." />
 
         <div class="flex flex-wrap items-end justify-end gap-3">
             <div class="w-40">

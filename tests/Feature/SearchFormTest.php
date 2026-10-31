@@ -37,12 +37,12 @@ it('cleans the search up the same way SearchCriteria does before sending it', fu
         ->assertRedirect(route('results', ['last_name' => 'Munoz', 'state' => 'FL', 'postal_code' => '323041669']));
 });
 
-it('sends exact first name as exact_first_name=1', function () {
+it('sends exact matches only as exact=1', function () {
     Livewire::test(SearchForm::class)
         ->set('firstName', 'robert')
-        ->set('exactFirstName', true)
+        ->set('exact', true)
         ->call('search')
-        ->assertRedirect(route('results', ['first_name' => 'robert', 'exact_first_name' => '1']));
+        ->assertRedirect(route('results', ['first_name' => 'robert', 'exact' => '1']));
 });
 
 it('stays on the form with an error at the top when nothing is filled in', function () {
@@ -107,11 +107,12 @@ it('clears the name fields that no longer apply when the provider type changes',
         ->assertSet('organizationName', '')
         ->set('firstName', 'robert')
         ->set('lastName', 'smith')
-        ->set('exactFirstName', true)
+        ->set('exact', true)
         ->set('enumerationType', 'NPI-2')
         ->assertSet('firstName', '')
         ->assertSet('lastName', '')
-        ->assertSet('exactFirstName', false);
+        // Exact matches only applies to every field, so it stays.
+        ->assertSet('exact', true);
 });
 
 it('hides the name fields that do not apply to the chosen provider type', function () {
@@ -125,11 +126,11 @@ it('hides the name fields that do not apply to the chosen provider type', functi
 });
 
 it('fills the form from the URL, as Modify search does', function () {
-    Livewire::withQueryParams(['last_name' => 'smith', 'first_name' => 'robert', 'exact_first_name' => '1', 'state' => 'FL'])
+    Livewire::withQueryParams(['last_name' => 'smith', 'first_name' => 'robert', 'exact' => '1', 'state' => 'FL'])
         ->test(SearchForm::class)
         ->assertSet('lastName', 'smith')
         ->assertSet('firstName', 'robert')
-        ->assertSet('exactFirstName', true)
+        ->assertSet('exact', true)
         ->assertSet('state', 'FL');
 });
 
@@ -203,4 +204,12 @@ it('rejects a results per page that is not on the list', function () {
         ->call('search')
         ->assertHasErrors('perPage')
         ->assertNoRedirect();
+});
+
+// Exact matches only (PLAN.md, "Why one Exact matches only box").
+
+it('offers exact matches only, unchecked to start, like the official site', function () {
+    Livewire::test(SearchForm::class)
+        ->assertSet('exact', false)
+        ->assertSee('Exact matches only');
 });

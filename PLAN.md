@@ -2,7 +2,7 @@
 
 ## Issues found
 
-Problems found while building the app, in three groups: how the NPI Registry API behaves, how the official registry site works, and bugs caught during development. Each has a number, and later sections refer back to it, for example (A2).
+Problems found while building the app, in four groups: how the NPI Registry API behaves, how the official registry site works, where the official site's own search differs from the public API, and bugs caught during development. Each has a number, and later sections refer back to it, for example (A2).
 
 ### In the NPI Registry API
 
@@ -130,7 +130,7 @@ The caps themselves make sense: deep paging is slow for a database, and CMS publ
 **A12. Includes nicknames in first-name searches. Handled.**
 - **The API:** "Robert" also finds Rob, Bob and Bobby, unless told not to.
 - **Users would see:** people named Bob in a search for Robert (Robert Smith in Florida: 21 results with nicknames, 19 without).
-- **The app:** an Exact first name checkbox.
+- **The app:** checking "Exact matches only" turns nicknames off, and also makes every text field match in full (see "Why one Exact matches only box"). It replaced an "Exact first name" checkbox that only turned nicknames off.
 
 **A13. Name fields only search individuals. Handled.**
 - **The API:** first and last name never match an organization.
@@ -160,9 +160,21 @@ The caps themselves make sense: deep paging is slow for a database, and CMS publ
 | S2 | **The search isn't in the URL:** refresh, Back, a bookmark or a shared link brings back an empty form. | The criteria and page are in the results URL. |
 | S3 | **The matched address isn't shown** (a Tallahassee search lists a provider in Crawfordville), the visible side of A11. | The match note. |
 | S4 | **The provider page can't be embedded** (`X-Frame-Options: SAMEORIGIN`). | Details open under the row, with a link to the official page. |
-| S5 | **"Exact Matches only" claims to apply to every field,** but the API only documents the first-name nickname switch. | The checkbox is labeled "Exact first name". |
+| S5 | **The "Exact match" checkbox was misread at first.** It does apply to every field (see D2): unchecked, the site's default, names, organization name, city and ZIP match by their start and first names include nicknames; checked, every field must match in full, with no nicknames. Every term is required either way. The app's first "Exact first name" only covered the nicknames. | An "Exact matches only" checkbox that works the same way (D2), unchecked by default like the official site's; see D3 for the one difference. |
 | S6 | **Empty sections show as blank tables.** | Empty sections are hidden. |
-| S7 | **It doesn't use the public API.** Its JavaScript posts to an internal, undocumented endpoint (`/RegistryBack/search`), 100 rows at a time, up to 2,100. That's why it has no 1,200 limit and doesn't repeat rows past 1,000 (A1). | Not a fault of the site, but it explains why it behaves differently. The app stays on the documented public API. |
+| S7 | **It doesn't use the public API.** Its JavaScript posts to an internal, undocumented endpoint (`/RegistryBack/search`), 100 rows at a time, up to 2,100. That's why it has no 1,200 limit and doesn't repeat rows past 1,000 (A1). | Not a fault of the site, but it explains why it behaves differently. The app stays on the documented public API; each difference found is listed under D1–D5 below. |
+
+### The official site's search versus the public API
+
+The official site doesn't use the public API (S7): its search posts to an internal endpoint, `/RegistryBack/search`, which can do some things the public API can't. Each difference found is listed here, with how the app handles it, so a difference between the two sites' results can be explained.
+
+| # | Difference | Effect on results | The app | Status |
+|---|---|---|---|---|
+| D1 | **Results per search:** the internal endpoint goes to 2,100; the public API stops at 1,200 (`skip` 1,000 + `limit` 200). | A large search shows 900 more results on the official site. | Stops at 1,200 and says "(maximum 1,200)" on the last page (A16). | By design |
+| D2 | **Exact matching:** the internal endpoint has one `exactMatch` on/off flag. The public API has no such flag, but gets the same results from two of its own options: a trailing `*` (starts with) and `use_first_name_alias` (nicknames). | None, except D3: checked Oct 31, 2026, the public API returned the official results NPI for NPI. KYLIE + City Orange: 14 with Exact off (as `KYLIE*` + `Orange*`), 6 with Exact on. Adding taxonomy Behavior: 8 and 5. ROBERT + SMITH + FL with Exact on: 19 (nicknames off). | "Exact matches only", unchecked by default, adding `*` to names, organization name, city and a 5-digit ZIP when unchecked, and turning nicknames off when checked. Checked after it was built: the app's own search returned the official results for all five searches above, the same providers in the same order. | Matched |
+| D3 | **Starts-with and nicknames together on a first name:** with Exact off, the internal endpoint matches both names that start with the typed first name and its nicknames (ROBERT finds ROBERTO and BOBBY). The public API ignores nicknames on a first name that ends in `*` (its docs say so). | With Exact off, the official site can show providers whose first name is a nickname that doesn't start with what was typed. ROBERT + SMITH + FL: 21 on the official site, 19 through the public API (the 2 missing are BOBBY). | Can't match it in one request. Doing it would take two requests per page (one with `*`, one with nicknames) merged together, which breaks paging and doubles the queries against the hourly limit. | Known difference |
+| D4 | **Page size:** the internal endpoint returns 100 per page; the public API up to 200 per request. | Different page breaks, same results. | 50 per page by default, with 100, 150 or 200 to choose from. | By design |
+| D5 | **Result order:** the same. | None: the KYLIE + Orange results came back in the same order from both, sorted by last name. | Shows results in the order CMS sends them. | No difference |
 
 ### Bugs caught during development
 
@@ -189,10 +201,10 @@ Laravel 13, Livewire 4, Tailwind 4, Pest 5. A search page (`/`) and a results pa
 
 1. On `/`, the user fills in the search form and presses Search.
    - Required by the spec: first name, last name, NPI number, taxonomy description, city, state, ZIP.
-   - Extra filters: **Provider type** (Any / Individual / Organization), **Organization name**, **Address type** (Any / Primary practice location / Secondary practice location / Any practice location / Mailing), and an **Exact first name** checkbox.
+   - Extra filters: **Provider type** (Any / Individual / Organization), **Organization name**, **Address type** (Any / Primary practice location / Secondary practice location / Any practice location / Mailing), and an **Exact matches only** checkbox, shown with the page size.
    - **Why the extras:** each one fixes a real gap found in the API docs or live testing, and the official CMS search form offers the same kinds of filters (see "What the official registry does" below):
      - **Organization name** (A13): first and last name only search individuals, so without it there is no way to find a pharmacy or hospice by name.
-     - **Exact first name** (A12): first names include nicknames by default ("Robert" also finds Bob), which looks like a bug to a user who doesn't know.
+     - **Exact matches only** (D2, A12): like the official site's checkbox. Unchecked, names, organization name, city and ZIP match by their start; checked, they must match in full, with no nicknames.
      - **Address type** (A11): city, state and ZIP match mailing and secondary addresses by default, which explains results that seem to be in the wrong city.
      - **Provider type:** city and taxonomy searches return people and organizations mixed together. This lets the user keep only organizations (e.g. pharmacies) or only individuals (e.g. pharmacists). Example: Tallahassee + "pharm" returned 70 organizations and 28 individuals.
    - **Results per page:** 50 (the default), 100, 150 or 200, chosen on the form next to Search. See "Why the page size is chosen on the form". 
@@ -261,6 +273,27 @@ The spec asks for "50 results or less" by default, so 50 stays the default, and 
 - **Not sent to CMS.** It isn't an API parameter; the service turns it into `limit` and `skip`.
 - **Its own cache entries.** Page 1 at 100 per page holds different rows than page 1 at 50, so the page size is part of the cache key.
 - **Changing it is a new search** from the form, starting on page 1: "page 3" means different rows at a different size.
+
+### Why one "Exact matches only" box
+
+Built Oct 31, 2026. It replaced the "Exact first name" checkbox.
+
+- **What the official site's checkbox really does** (S5, D2), checked against its own search on Oct 31, 2026: every term on the form is always required. Unchecked (its default), first name, last name, organization name, city and ZIP each match by their start (KYLI finds KYLIE, SMIT finds SMITH, WALGREEN finds WALGREEN CO, Orange finds Orange Park), and first names include nicknames (ROBERT finds BOBBY). Checked, every one of them must match in full, with no nicknames.
+- **The app does the same with the public API's own options,** so results match the official site's NPI for NPI, apart from D3:
+  - **Unchecked (the default, like the official site):** before searching, `*` is added to first name, last name, organization name and city, and to a 5-digit ZIP. Nicknames stay on, the API's default.
+  - **Checked:** values are sent as typed, and with a first name, `use_first_name_alias=False` turns nicknames off.
+- **What isn't changed:**
+  - A value that already ends in `*` (the user's own wildcard) is left as is.
+  - A value shorter than 2 characters is sent as typed: the API only allows `*` after at least 2 characters.
+  - A ZIP+4 is sent as typed: it's already a whole ZIP.
+  - Taxonomy always matches part of a description, in both modes, as the API does.
+  - NPI, state, provider type and address type are codes or numbers, so they're always exact.
+- **The difference that remains (D3):** unchecked, the public API ignores nicknames on a first name that ends in `*`, so ROBERT finds names starting with ROBERT but not BOBBY. The official site finds both (ROBERT + SMITH + FL: 21 there, 19 in the app).
+- **Why one box, not two** ("whole values" and "no nicknames"): it means the same as the official site's box, so it's easier to explain to users and to compare results. Two boxes would add a combination that can't work: starts-with and nicknames together on a first name (D3).
+- **In the URL as `exact=1`,** like the other fields, and validated the same way: `1` or nothing. It's a setting, not something to search by, so it can't be the only field.
+- **The `*` is added only when the request is built** (`SearchCriteria::toQuery()`), never to the URL or the form: the user sees what they typed, and Modify search gives it back unchanged. The cache key comes from the query, so each mode has its own cache entries.
+- **The match note follows the mode:** unchecked, a search for Orange counts as matching an address in Orange Park, since CMS matched it that way.
+- **Shown in the summary** as "Matching: Exact matches only" when checked, instead of "(exact)" after the first name.
 
 ### Why expandable rows for provider details
 
@@ -424,7 +457,7 @@ Concerns:
   - **Tests** (`tests/Feature/NpiRegistryPagingTest.php`), with a fake CMS that answers by the `skip` and `limit` it receives and caps them like the real one: the requests and rows for every page past row 1,000 at 50, 100, 150 and 200 per page; all 1,200 results once and in order at each size, never sending `skip` over 1,000 or `limit` over 200; clamping to the last page for each size; a short last page and a page past the end. The results page shows "Results 1,051 – 1,100" with the right rows on page 22. A live test checks that page 22 continues from page 21 without repeating it, against the real API's rows from 1,001 on.
   - **Four existing tests changed with the fix** (approved): two in `NpiRegistryTest` and one in `SearchResultsTest` expected page 24 to send `skip=1150`; they now expect skip 1,000 with limit 200. One in `SearchResultsTest` relied on a fake that ignored `skip`; it now uses the capping fake.
   - **Checked in the browser** against the real API (City: Orange, Oct 31, 2026): at 50 per page, pages 21, 22 and 24 show their own rows with no overlap; at 150 per page, page 7 shows "Results 901 – 1,050" and page 8 "Results 1,051 – 1,200" with no Next, and page 8 includes page 22's rows from 50 per page.
-- **Exact first name** is translated by `SearchCriteria::toQuery()`, not here (see step 2). The service sends whatever `toQuery()` returns, plus `version`, `limit` and `skip`.
+- **Exact matches only** is translated by `SearchCriteria::toQuery()`, not here (see step 2). The service sends whatever `toQuery()` returns, plus `version`, `limit` and `skip`.
 - **Every failure becomes an `NpiRegistryException`** with a message that's safe to show the user and, for problems with the search, the errors per field. The details go to the log.
   - **Why:** users shouldn't see stack traces or raw API text they can't act on, and someone looking into a problem needs the details.
 - **No response:** a 10-second timeout (`services.npi_registry.timeout`), and connection failures are tried 3 times in all, a short pause apart. Then: "The NPI Registry did not respond. Please try again in a moment." Logged as a warning.
@@ -453,10 +486,10 @@ Concerns:
 - `toArray(): array` for the results URL and the Modify search link, `toQuery(): array` for the service, `summary(): array` for the results page's summary line, and a stable `cacheKey()`.
   - **Why no separate `toUrl()`:** `toArray()` is already the URL form. Its values are cleaned, in a fixed order, and read back through `fromArray()` to the identical search (a test proves the round trip), so a `toUrl()` would only return the same thing.
 
-**What `summary()` shows:** label and value pairs in field order, for people to read: "Provider type: Individual" and "State: Florida" instead of the codes, a ZIP+4 with its dash back (32304-1669), and "(exact)" after the first name only when exact first name actually applies, so the summary never claims a setting that wasn't used.
+**What `summary()` shows:** label and value pairs in field order, for people to read: "Provider type: Individual" and "State: Florida" instead of the codes, a ZIP+4 with its dash back (32304-1669), and "Matching: Exact matches only" last when the search is exact.
 
 **What `cacheKey()` is built from:** the API query (`toQuery()`), not the raw fields.
-- **Why:** two searches that send CMS the same request should share cached results. `rob*` with and without exact first name send the same query (the setting is dropped for wildcards), so they share a key. `robert` with and without it send different queries, so they don't. Typing differences that `fromArray()` cleans up (case, spaces, order) also give the same key.
+- **Why:** two searches that send CMS the same request should share cached results. `rob*` with and without Exact send the same query (a wildcard is sent as typed either way, and nicknames don't apply to it), so they share a key. `robert` with and without it send different queries, so they don't. Typing differences that `fromArray()` cleans up (case, spaces, order) also give the same key.
 
 **Why:** it is the single place that decides which parameters reach the API and which fields a URL may carry, so the whitelist can be tested on its own. Sharing one set of rules means the form and a hand-edited URL are validated the same way.
 
@@ -479,9 +512,10 @@ The values always come back in `FIELDS` order, whatever order the input used.
 
 **What `toQuery()` sends to the API:** the user's part of the request; the service adds `version`, `limit` and `skip`.
 - Every field passes through unchanged, since the app's field names are the API's parameter names.
-- The one exception is `exact_first_name`, which is the app's name for the checkbox, not an API parameter. It becomes `use_first_name_alias=False` ("no nicknames"; the API's default is True), in the same place in the order.
-- It's only sent with a first name that has no wildcard. Otherwise it's dropped.
-  - **Why:** the API docs say the nickname setting doesn't apply to wildcard searches, and without a first name it means nothing. This is where the validation decision ("not an error, just nothing to apply to") takes effect.
+- **Unless the search is exact,** first name, last name, organization name, city and a 5-digit ZIP get a trailing `*`, so they match by their start like the official site's default (D2). A value that already ends in `*`, is shorter than 2 characters (the API needs 2 before a `*`), or is a ZIP+4 is sent as typed.
+- **`exact` and `per_page` aren't sent.** Exact sends every value as typed and, with a first name that has no wildcard, adds `use_first_name_alias=False` ("no nicknames"; the API's default is True) right after it.
+  - **Why only then:** the API docs say the nickname setting doesn't apply to wildcard searches, and without a first name it means nothing.
+- **The `*` exists only here,** in the request to CMS: the URL, the form and Modify search keep what the user typed.
 
 ### 3. `Provider` value object (`app/Npi/Data/Provider.php`)
 
@@ -563,8 +597,8 @@ So the rules mostly mirror CMS's own, for a better user experience, and the host
 
 Concerns:
 - **Where errors go:** a problem with the search as a whole is reported under the key `search` and shown at the top of the form. A conflict between fields is reported on the field the user should change, next to it.
-- **At least one real field:** NPI, taxonomy, first name, last name, organization name, city or ZIP (`SearchCriteria::SEARCHABLE_FIELDS`). State, provider type, address type and exact first name only narrow a search, alone or together.
-  - **Why:** the API rejects state, provider type and address type on their own (A14, errors 07, 09, 10). Exact first name is a setting, not something to search by.
+- **At least one real field:** NPI, taxonomy, first name, last name, organization name, city or ZIP (`SearchCriteria::SEARCHABLE_FIELDS`). State, provider type and address type only narrow a search, alone or together, and Exact matches only is a setting.
+  - **Why:** the API rejects state, provider type and address type on their own (A14, errors 07, 09, 10). Exact matches only is a setting, not something to search by.
   - Written with Laravel's built-in `required_without_all` on the `search` key.
 - **No mixing person and organization fields:**
   - Organization name with a first or last name: error on organization name (`prohibits`).
@@ -573,9 +607,8 @@ Concerns:
   - The form hides the fields that don't apply to the chosen provider type, and the server still validates.
   - **Why:** these combinations are API error 13 (A14). Hiding fields prevents most mistakes, and server validation catches the rest, because the browser can't be trusted.
   - **Why built-in rules:** `required_without_all`, `prohibits` and `prohibited_if` already say exactly this, so there's no custom validation code to maintain or explain.
-- **Exact first name:** its only valid value is `1`. It only applies with a first name that isn't a wildcard; otherwise it's not an error, it's simply left out when the query is built, and the form disables the box.
-  - **Why not an error:** the user did nothing wrong; the box just has nothing to apply to.
-  - **Why the label** (S5): the official site's "Exact Matches only" claims to apply to every field, but the API only documents the first-name alias switch. The label says what the box really does.
+- **Exact matches only:** its only valid value is `1`, and it can go with any field.
+  - **Why the label** (S5, D2): it does what the official site's checkbox does, for every text field, so it carries the same name.
 - **NPI:** exactly 10 digits. No wildcard: the API only allows wildcards in names, cities and ZIP.
 - **ZIP:** 5 or 9 digits, or 2+ digits followed by `*` (the docs' example is "21*"). A ZIP+4 with a dash is accepted because `fromArray()` has already removed the dash.
 - **State, provider type and address type:** must be one of the codes in `config/npi.php` (`Rule::in()` on the list's keys).
@@ -604,7 +637,7 @@ Concerns:
 - **Error names:** validation uses the API's field names (`last_name`), but the form's properties use PHP names (`lastName`), and an error only shows next to its field when the names match. So each error is reported under the property's name, from one `PROPERTIES` map. A whole-search error stays `search` and shows at the top of the form.
 - **Filling in from the URL** (`mount()`): Modify search and hand-edited links go through `SearchCriteria::fromArray()` first, so unknown keys and non-text values are ignored and codes are uppercased.
   - **Why:** a dropdown can only show a value that matches one of its options exactly, so `fl` would quietly show as "Any".
-- **Changing the provider type clears the name fields that don't apply** (Individual clears organization name; Organization clears first name, last name and exact first name), and the form hides them.
+- **Changing the provider type clears the name fields that don't apply** (Individual clears organization name; Organization clears first name and last name), and the form hides them. Exact matches only stays as it is: it applies to every field.
   - **Why:** otherwise a hidden value would still be sent and fail validation on a field the user can't see.
 - **More filters opens by itself** when provider type, organization name or address type has a value, so after Modify search no value is hidden in a closed section.
 - Search shows a loading state and is disabled while the request runs.
@@ -655,7 +688,8 @@ Concerns:
   - Extra filters in a "More filters" section.
     - **Why:** the spec's fields stay front and center, and the extras are there when needed.
   - Results per page beside the Clear and Search buttons.
-  - Hint text: names and ZIP accept `*` after 2 characters, and first names include nicknames unless "Exact first name" is checked.
+  - Exact matches only, above the page size and the buttons, with a hint saying what unchecked and checked mean.
+  - Hint text: taxonomy matches part of a description, and ZIP takes 5 or 9 digits or the start of one with `*`.
 - Details panel (a full-width row under the provider, or the bottom of the card on phones), in the official page's order:
   - Header: full name with prefix and suffix. Sex (individuals) or Organization Subpart (organizations).
   - NPI, enumeration date, last updated, certification date, type, sole proprietor (individuals), status.
@@ -701,10 +735,10 @@ Concerns:
   - Uppercases the state, provider type and address type codes.
 - **SearchCriteria (`toQuery()`):**
   - Fields pass through with the API's names.
-  - Exact first name becomes `use_first_name_alias=False` with a plain first name, and is dropped with a wildcard first name or no first name.
+  - Unless exact, names, organization name, city and a 5-digit ZIP get a `*`; NPI, taxonomy and state don't; the user's own `*`, a 1-character value and a ZIP+4 are left as typed; 2 characters is enough. Exact sends everything as typed with `use_first_name_alias=False`, which is left out for a wildcard first name or no first name. The URL values never get a `*`.
 - **SearchCriteria (URL, summary, cache key):**
   - `toArray()` round-trips through `fromArray()` to the same search.
-  - `summary()` labels each field, shows codes as labels and the ZIP+4 with a dash, and adds "(exact)" only when it applies (Feature test, since the labels come from config).
+  - `summary()` labels each field, shows codes as labels and the ZIP+4 with a dash, and adds "Matching: Exact matches only" for an exact search (Feature test, since the labels come from config).
   - The same search gives the same cache key however it was typed; a different search gives a different key; searches that send the same API query share a key.
 - **Mutation testing on SearchCriteria** (`vendor/bin/pest --mutate --everything`, Oct 30, 2026):
   - Found one real gap (B3): changing the extra characters allowed in names (then in `nameRules()`, now the `SearchText` rule) could quietly allow `!` in names, and no test noticed. Fixed by adding `smith!` to the hostile-values dataset.
@@ -747,8 +781,10 @@ Concerns:
   - `array_values` removed before `array_slice`: `array_slice` numbers the rows from 0 anyway.
   - The `(string)` cast on the form's default page size: PHP turns 50 into `"50"` for the string property anyway.
   - The new constants (`PER_PAGE_OPTIONS`, `DEFAULT_PER_PAGE`, `MAX_SKIP`, `MAX_RESULTS`) show as "uncovered" for the same class-loading reason as `FIELDS`; changing any of them breaks the paging or validation tests.
+- **Mutation testing after Exact matches only** (Oct 31, 2026): 695 caught. One real gap, now covered: the 2-character boundary (the code could have skipped 2-character values without a test failing); a test now checks `sm` becomes `sm*`. Accepted survivors, in the same groups as before: `continue` changed to `break` where `exact` and `per_page`, the last fields, are skipped; a missing `exact` counting as unchecked either way; comparing the whole query instead of only the address fields in the match note (the other fields have no address to compare).
+- **Checked against the official site after it was built** (Oct 31, 2026), with the app's own code and the real API: KYLIE + Orange 14 unchecked and 6 exact, adding Behavior 8 and 5, ROBERT + SMITH + FL 19 exact — the same providers as the official site, in the same order. ROBERT + SMITH + FL unchecked gives 19 to the official site's 21: the 2 BOBBYs (D3).
 - **Service** (`tests/Feature/NpiRegistryTest.php`):
-  - Done: exactly `version`, the search fields, `limit=50` and `skip` are sent, and nothing else; `skip` is `(page - 1) × 50` up to page 21; the page is clamped to 1–24 (0, negative, 25 and 1000, which sends page 24's skip 1,000 and limit 200); the limit and skip follow the chosen page size, and `per_page` is never sent; exact first name goes out as `use_first_name_alias=False`; results become `Provider` objects in CMS's order; only GET requests.
+  - Done: exactly `version`, the search fields, `limit=50` and `skip` are sent, and nothing else; `skip` is `(page - 1) × 50` up to page 21; the page is clamped to 1–24 (0, negative, 25 and 1000, which sends page 24's skip 1,000 and limit 200); the limit and skip follow the chosen page size, and `per_page` is never sent; an exact search goes out as typed with `use_first_name_alias=False`, and other searches with `*` (`Tallahassee*`); results become `Provider` objects in CMS's order; only GET requests.
   - Errors (`tests/Feature/NpiRegistryErrorsTest.php`). Done: several API errors on their fields; `generic` under `search`; error 14's plain message; an error on `version` as the app's problem, logged with CMS's errors; no response twice then results (3 requests); no response three times, logged with the query and the error; busy (429) and server error (500) not retried, logged with the query (and the status and body for a server error); no `results` key; non-object entries in `results` skipped.
   - No page given means the first page (`tests/Feature/NpiRegistryTest.php`).
   - Caching (`tests/Feature/NpiRegistryCacheTest.php`). Done: the same search and page from the cache; the same search typed differently shares it; a clamped page shares it; a different page or search asks CMS again; kept 59 minutes, gone after 61; a server error and an API error are not cached.
@@ -767,18 +803,18 @@ Concerns:
   - Missing fields.
 - **Validation rules:**
   - Done: hostile values rejected in all four name and city fields; real names and places accepted; NPI exactly 10 digits; ZIP shapes, including wildcards and ZIP+4 with a dash; state, provider type and address type only from the config lists (every state checked).
-  - Done: at least one real field (each real field alone passes; state, provider type, address type and exact first name alone fail); mixing person and organization fields, with matching combinations accepted; exact first name only `1`, and accepted without a usable first name.
+  - Done: at least one real field (each real field alone passes; state, provider type, address type and exact matches alone fail); mixing person and organization fields, with matching combinations accepted; exact matches only `1`, and accepted with any field.
   - The "accepts both provider types" test checks the types alongside a taxonomy, not a last name, since a last name now conflicts with Organization. The rejection of that combination has its own test.
   - Done: taxonomy description has only a 200-character limit; its characters are left to the API.
   - Messages (`tests/Feature/SearchCriteriaMessagesTest.php`). Done: the exact wording for each of 17 problems, one message per field, and validation of the cleaned input (Muñoz passes as Munoz).
   - The move to rule classes kept every existing rules, form and `SearchCriteria` test unchanged and passing, which shows it didn't change what's accepted or rejected.
 - **Search form** (`tests/Feature/SearchFormTest.php`). Done:
-  - `/` shows the form; a valid search redirects to `/results` with the cleaned criteria in the URL and no call to CMS; exact first name goes as `exact_first_name=1`.
+  - `/` shows the form; a valid search redirects to `/results` with the cleaned criteria in the URL and no call to CMS; exact matches only goes as `exact=1`, starts unchecked, and stays checked when the provider type changes.
   - An empty form gets the error at the top; field errors appear next to their fields; the person-and-organization conflict goes on organization name; old errors are cleared before checking again.
   - Changing the provider type clears and hides the fields that no longer apply; More filters opens when one of its fields has a value.
   - `/?…` fills the form in, cleaned the same way; unknown and non-text values are ignored; a `<script>` in the URL comes out escaped; Clear resets every field and error.
   - Seven of these tests passed before the code was written, because the prototype already had that behavior. Mutation testing confirmed they catch a broken version, and found two gaps (stale errors, More filters opening), now covered.
-  - **Accepted mutation survivors:** the properties' defaults and `#[Url]` settings ("uncovered" for the same class-loading reason as constants; the defaults are replaced in `mount()`, and `except:` only affects the address bar in the browser); `navigate: true` on the redirect (a smoother page switch in the browser, same target); a missing exact first name in the URL (unchecked either way).
+  - **Accepted mutation survivors:** the properties' defaults and `#[Url]` settings ("uncovered" for the same class-loading reason as constants; the defaults are replaced in `mount()`, and `except:` only affects the address bar in the browser); `navigate: true` on the redirect (a smoother page switch in the browser, same target); a missing `exact` in the URL (unchecked either way).
 - **Results page** (`tests/Feature/SearchResultsTest.php`). Done:
   - Searches with the URL's criteria and shows 50 with the right heading and the summary in words; ignores non-search URL values; an invalid URL shows the errors with Modify search and makes no call to CMS; a request that tries to change the locked criteria is rejected.
   - The page from the URL (and clamped to 1–24); Next and Previous, one page at a time, with page 1 coming back from the cache; no going before 1 or past 24; Next only after a full page and before page 24 ("maximum 1,200" there); Previous disabled on page 1 only; a short page; "No providers found" and "No more results"; a scroll to the results after a page change.

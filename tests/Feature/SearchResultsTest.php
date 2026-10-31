@@ -64,7 +64,7 @@ it('searches with the criteria from the URL and shows the first 50', function ()
         ->assertSee('Taxonomy:')
         ->assertSee('Florida');
 
-    expect(lastQuerySent())->toMatchArray(['taxonomy_description' => 'pharmacist', 'city' => 'Tallahassee', 'state' => 'FL', 'skip' => '0']);
+    expect(lastQuerySent())->toMatchArray(['taxonomy_description' => 'pharmacist', 'city' => 'Tallahassee*', 'state' => 'FL', 'skip' => '0']);
 });
 
 it('ignores URL values that are not search fields', function () {
@@ -345,4 +345,22 @@ it('keeps results per page in the Modify search link', function () {
 
     results([...PHARMACISTS, 'per_page' => '100'])
         ->assertSeeHtml(e(route('search', [...PHARMACISTS, 'per_page' => '100'])));
+});
+
+// Exact matches only (PLAN.md, "Why one Exact matches only box").
+
+it('searches as typed and says so when exact matches only is checked', function () {
+    cmsReturns();
+
+    results([...PHARMACISTS, 'exact' => '1'])
+        ->assertSee('Exact matches only');
+
+    expect(lastQuerySent())->toMatchArray(['city' => 'Tallahassee']);
+});
+
+it('keeps exact matches only in the Modify search link', function () {
+    cmsReturns();
+
+    results([...PHARMACISTS, 'exact' => '1'])
+        ->assertSeeHtml(e(route('search', [...PHARMACISTS, 'exact' => '1'])));
 });

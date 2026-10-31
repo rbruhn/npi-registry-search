@@ -126,3 +126,12 @@ it('keeps each page size separate in the cache', function () {
 
     Http::assertSentCount(2);
 });
+
+it('keeps exact and starts-with searches separate in the cache', function () {
+    fakeCmsWith();
+
+    searchCms(['last_name' => 'smith']);
+    searchCms(['last_name' => 'smith', 'exact' => '1']);
+
+    Http::assertSentCount(2);
+});
