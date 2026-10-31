@@ -6,6 +6,7 @@ use App\Npi\Data\Provider;
 use App\Npi\Data\SearchCriteria;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -34,19 +35,27 @@ class NpiRegistry
     {
         $page = max(1, min(self::MAX_PAGE, $page));
 
-        $response = $this->get([
-            'version' => config('services.npi_registry.version'),
-            ...$criteria->toQuery(),
-            'limit' => self::PER_PAGE,
-            'skip' => ($page - 1) * self::PER_PAGE,
-        ]);
+        // CMS's raw results are cached, not Provider objects, so a change to
+        // Provider takes effect at once. A failure throws inside the closure,
+        // so nothing is stored and the next attempt asks CMS again.
+        $results = Cache::remember(
+            $criteria->cacheKey().':page:'.$page,
+            config('services.npi_registry.cache_seconds'),
+            function () use ($criteria, $page): array {
+                $response = $this->get([
+                    'version' => config('services.npi_registry.version'),
+                    ...$criteria->toQuery(),
+                    'limit' => self::PER_PAGE,
+                    'skip' => ($page - 1) * self::PER_PAGE,
+                ]);
 
-        $this->throwApiErrors($response);
+                $this->throwApiErrors($response);
 
-        return array_values(array_map(
-            Provider::fromApi(...),
-            array_filter($response->json('results') ?? [], is_array(...)),
-        ));
+                return array_values(array_filter($response->json('results') ?? [], is_array(...)));
+            },
+        );
+
+        return array_map(Provider::fromApi(...), $results);
     }
 
     /**

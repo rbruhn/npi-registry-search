@@ -216,7 +216,9 @@ Concerns:
   - Error 14 ("No taxonomy codes found") becomes "No specialty matches that description." It's the one our validation can't catch first, since the API checks the text against the official taxonomy list.
   - An error on a parameter the user doesn't control (`version`, or anything else not in `SearchCriteria::FIELDS`) is our bug: the user gets "Something went wrong searching the NPI Registry. Please try again later." and the details are logged as an error.
 - **Malformed responses:** a missing `results` key is treated as no results, not a crash.
-- **Caching:** cache each `(criteria, page)` response for 1 hour.
+- **Caching:** each search and page is cached for 1 hour (`services.npi_registry.cache_seconds`), keyed by `SearchCriteria::cacheKey()` plus the page number (after clamping, so page 99 and page 24 share an entry).
+  - **What's cached is CMS's raw `results` list, not `Provider` objects.** `Provider`s are rebuilt from it on every request. **Why:** a change to `Provider` takes effect at once instead of an hour-old cached object being shown, and plain arrays can't break when a class changes.
+  - **Failures are never cached.** No response, busy, server errors and API errors about the search all throw before anything is stored, so the next attempt asks CMS again. **Why:** a brief outage mustn't stick for an hour.
   - **Why:** CMS limits queries per hour, and Previous, refresh, Back and expanding a provider (each of which re-renders the component) would otherwise repeat calls. The data is public and refreshed daily, so an hour-old copy is fine.
 
 ### 2. `SearchCriteria` value object (`app/Npi/Data/SearchCriteria.php`)
@@ -470,7 +472,8 @@ Concerns:
 - **Service** (`tests/Feature/NpiRegistryTest.php`):
   - Done: exactly `version`, the search fields, `limit=50` and `skip` are sent, and nothing else; `skip` is `(page - 1) × 50`; the page is clamped to 1–24 (0, negative, 25 and 1000); exact first name goes out as `use_first_name_alias=False`; results become `Provider` objects in CMS's order; only GET requests.
   - Errors (`tests/Feature/NpiRegistryErrorsTest.php`). Done: several API errors on their fields; `generic` under `search`; error 14's plain message; an error on `version` as our problem, logged; no response twice then results (3 requests); no response three times; busy (429) and server error (500) not retried; no `results` key.
-  - Still to come: responses are cached.
+  - Caching (`tests/Feature/NpiRegistryCacheTest.php`). Done: the same search and page from the cache; the same search typed differently shares it; a clamped page shares it; a different page or search asks CMS again; kept 59 minutes, gone after 61; a server error and an API error are not cached.
+  - Each test sets its own `Http::fake()`, because a later fake for the same URL doesn't replace an earlier one; the first match wins.
 - **Provider:**
   - Individual and organization names. Done: middle name and credential ("DREW LEE TESTER, PharmD"), prefix only in the full name, the `"--"` suffix ignored, and an organization named by its organization name, not its authorized official.
   - Authorized official not used as the name.
