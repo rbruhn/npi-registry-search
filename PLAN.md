@@ -119,11 +119,16 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 - `result_count` is the number of results **on this page**, not a total.
 
 **Errors**
-- Errors come back as HTTP 200 with an `Errors` array, and one response can hold several. Seen so far:
-  - 07: state requires additional search criteria
-  - 09: enumeration_type requires additional search criteria
-  - 10: address_purpose requires additional search criteria
-  - 13: cannot mix type 1 and type 2 search criteria
+- Errors come back as HTTP 200 with an `Errors` array, and one response can hold several. Each error has a `description`, the `field` it's about (the API's parameter name) and a `number`. Seen on Oct 30, 2026:
+  - 03 (`last_name`, etc.): "Wildcards require at least two leading characters"
+  - 05 (`last_name`, etc.): "Field contains special character(s) or wrong number of characters"
+  - 06 (`number`): "NPI must be 10 digits"
+  - 07 (`state`): "Field state requires additional search criteria"
+  - 09 (`enumeration_type`): "Enumeration_type requires additional search criteria"
+  - 10 (`address_purpose`): "Address_purpose requires additional search criteria"
+  - 13 (`generic`): "Cannot mix type 1 and type 2 search criteria"
+  - 14 (`taxonomy_description`): "No taxonomy codes found with entered description"
+  - 17 (`version`): "Unsupported Version"
 
 **Provider types**
 - `enumeration_type` NPI-1 is an individual (name in `first_name`, `last_name`, `middle_name`, `credential`). NPI-2 is an organization (name in `organization_name`).
@@ -185,7 +190,9 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 - `search(SearchCriteria $criteria, int $page = 1): array` returns `Provider[]` (50 per page).
 - No separate lookup method. **Why:** the details come from the search results already on the page, so a second API call would only use up the rate limit.
-- Base URL, timeout and page size in `config/services.php`.
+- The API's base URL and version are in `config/services.php` (`services.npi_registry`); the URL can be overridden with `NPI_REGISTRY_URL`.
+- The page size (`PER_PAGE = 50`) and the last page (`MAX_PAGE = 24`) are constants on `NpiRegistry`. **Why not config:** they're tied to the paging math and the API's 1,200-result limit, not to an environment.
+- It sends a GET with `version`, `SearchCriteria::toQuery()`, `limit` and `skip`, as a query array the HTTP client URL-encodes, and turns each result into a `Provider`, in the order CMS sent them.
 
 **Why a service class:** the Livewire component stays about the UI, and the API rules live in one place that can be tested with faked HTTP.
 
@@ -195,13 +202,23 @@ Concerns:
 - **Page bounds:** `page` is clamped to 1–24 inside the service.
   - **Why:** `skip` can never go past 1,150, whatever the caller passes.
 - **Exact first name** is translated by `SearchCriteria::toQuery()`, not here (see step 2). The service sends whatever `toQuery()` returns, plus `version`, `limit` and `skip`.
-- **Timeouts:** 10 s timeout, retry twice on connection errors only. On failure, throw `NpiRegistryException` with a message safe to show the user, and log the details.
-  - **Why:** a slow government API mustn't hang the page, and users shouldn't see stack traces or raw API text they can't act on.
-- **API errors in a 200 response:** turn every entry in `Errors` into the exception's messages, keyed by field where the API gives one.
+- **Every failure becomes an `NpiRegistryException`** with a message that's safe to show the user and, for problems with the search, the errors per field. The details go to the log.
+  - **Why:** users shouldn't see stack traces or raw API text they can't act on, and someone looking into a problem needs the details.
+- **No response:** a 10-second timeout (`services.npi_registry.timeout`), and connection failures are tried 3 times in all, a short pause apart. Then: "The NPI Registry did not respond. Please try again in a moment." Logged as a warning.
+  - **Why:** a slow government API mustn't hang the page, and a brief network blip shouldn't fail a search.
+- **Busy (HTTP 429):** "The NPI Registry is busy right now. Please try again in a few minutes." Not retried; logged as a warning.
+- **Server error (other non-2xx):** "The NPI Registry is not available right now. Please try again later." Not retried; logged as an error with the status and body.
+  - **Why no retry for 429 or 5xx:** retrying only adds load to a server that's already struggling, and CMS limits queries per hour.
+  - **Why warning vs. error:** warnings for problems on CMS's side that usually pass on their own (no response, busy); errors for things someone should look at (a CMS server error, or our own bug).
+- **API errors in a 200 response:** each one goes on the field it's about, like a validation error, under the overall message "The NPI Registry could not run this search."
   - **Why:** the API reports errors with a success status, so checking the HTTP status alone would treat errors as "no results".
-- **Rate limiting:** an HTTP 429, or a rate-limit message, becomes a friendly "The NPI Registry is busy, try again in a few minutes."
+  - `generic` (error 13, mixing person and organization fields) goes under `search`, shown at the top of the form.
+  - Error 14 ("No taxonomy codes found") becomes "No specialty matches that description." It's the one our validation can't catch first, since the API checks the text against the official taxonomy list.
+  - An error on a parameter the user doesn't control (`version`, or anything else not in `SearchCriteria::FIELDS`) is our bug: the user gets "Something went wrong searching the NPI Registry. Please try again later." and the details are logged as an error.
 - **Malformed responses:** a missing `results` key is treated as no results, not a crash.
-- **Caching:** cache each `(criteria, page)` response for 1 hour.
+- **Caching:** each search and page is cached for 1 hour (`services.npi_registry.cache_seconds`), keyed by `SearchCriteria::cacheKey()` plus the page number (after clamping, so page 99 and page 24 share an entry).
+  - **What's cached is CMS's raw `results` list, not `Provider` objects.** `Provider`s are rebuilt from it on every request. **Why:** a change to `Provider` takes effect at once instead of an hour-old cached object being shown, and plain arrays can't break when a class changes.
+  - **Failures are never cached.** No response, busy, server errors and API errors about the search all throw before anything is stored, so the next attempt asks CMS again. **Why:** a brief outage mustn't stick for an hour.
   - **Why:** CMS limits queries per hour, and Previous, refresh, Back and expanding a provider (each of which re-renders the component) would otherwise repeat calls. The data is public and refreshed daily, so an hour-old copy is fine.
 
 ### 2. `SearchCriteria` value object (`app/Npi/Data/SearchCriteria.php`)
@@ -405,7 +422,7 @@ Concerns:
 
 ## Testing (Pest)
 
-- `Http::preventStrayRequests()` everywhere, and `Http::fake()` with fixture JSON: an individual, an organization, a secondary-location match, and an error response.
+- `Http::preventStrayRequests()` everywhere (set once in `tests/TestCase.php`, so any Feature test that makes an unfaked HTTP call fails instead of reaching CMS), and `Http::fake()` with fixture JSON: an individual, an organization, a secondary-location match, and an error response.
   - **Why:** tests are fast, repeatable, and don't use up the CMS rate limit.
 - **Fixtures have the real API's structure but fake people** (`tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json`). It was made from a real page of results (Tallahassee pharmacists, Oct 30, 2026) by replacing every name, organization name, street address, phone and fax, license number, the last 4 digits of each ZIP+4, and every NPI. Everything else is exactly as CMS sent it: every field, the address order, the `"--"` placeholders, `practiceLocations` labeled `LOCATION`, missing fields, codes, dates, credentials, taxonomies, cities, states and 5-digit ZIPs.
   - **Why fake people:** NPI data is public, but many individual providers are sole proprietors whose mailing address may be their home. Copying real names, addresses and phone numbers into a repo shared with others isn't needed to test the code, so the tests don't. Real structure keeps the fakes honest: the quirks the tests rely on are the API's, not invented ones.
@@ -452,12 +469,12 @@ Concerns:
     - Uppercasing a stored city before comparing: CMS stores cities in capitals.
     - An endpoint's content-type description versus its code: in real data they're the same text (`CSV`), and "Other" is replaced by its specific description.
     - Filtering empty parts of an endpoint's location: they were already removed.
-- **Service:**
-  - Maps results.
-  - `skip` is `(page - 1) × 50`, and the page is clamped to 1–24.
-  - Maps one or several `Errors` to the exception.
-  - A timeout or rate limit becomes a friendly exception.
-  - Responses are cached.
+- **Mutation testing on NpiRegistry** (Oct 31, 2026): every mutation was caught (page clamping, retrying only connection failures, the 429 and 5xx handling, mapping API errors to fields, the cache key and not caching failures). The only lines reported are the `PER_PAGE` and `MAX_PAGE` constants, "uncovered" for the same reason as `SearchCriteria`'s field lists; changing either breaks the paging tests.
+- **Service** (`tests/Feature/NpiRegistryTest.php`):
+  - Done: exactly `version`, the search fields, `limit=50` and `skip` are sent, and nothing else; `skip` is `(page - 1) × 50`; the page is clamped to 1–24 (0, negative, 25 and 1000); exact first name goes out as `use_first_name_alias=False`; results become `Provider` objects in CMS's order; only GET requests.
+  - Errors (`tests/Feature/NpiRegistryErrorsTest.php`). Done: several API errors on their fields; `generic` under `search`; error 14's plain message; an error on `version` as our problem, logged; no response twice then results (3 requests); no response three times; busy (429) and server error (500) not retried; no `results` key.
+  - Caching (`tests/Feature/NpiRegistryCacheTest.php`). Done: the same search and page from the cache; the same search typed differently shares it; a clamped page shares it; a different page or search asks CMS again; kept 59 minutes, gone after 61; a server error and an API error are not cached.
+  - Each test sets its own `Http::fake()`, because a later fake for the same URL doesn't replace an earlier one; the first match wins.
 - **Provider:**
   - Individual and organization names. Done: middle name and credential ("DREW LEE TESTER, PharmD"), prefix only in the full name, the `"--"` suffix ignored, and an organization named by its organization name, not its authorized official.
   - Authorized official not used as the name.
@@ -492,8 +509,10 @@ Concerns:
   - An NPI that isn't on the current page is ignored.
   - Open rows are cleared on a page change.
   - Empty detail sections are hidden.
-- One opt-in live test (`--group=live`) that hits the real API, skipped by default.
-  - **Why:** proves the fixtures still match the real API, without running against it on every test run.
+- **Live tests** (`tests/Feature/LiveNpiRegistryTest.php`, the `live` group): the only tests that call the real API. `phpunit.xml` excludes the group, so normal runs and CI never call CMS; run them on purpose with `php artisan test --group=live`.
+  - They check the **shape** the fixtures copy: every record has the expected fields, a 10-digit NPI starting with 1 or 2, a type of NPI-1 or NPI-2, exactly one LOCATION and one MAILING address, and a true/false `primary` on every taxonomy; a rejected search comes back as HTTP 200 with an `Errors` list (`field` and `number`); a search runs end to end through `NpiRegistry`; and the unknown-specialty error becomes the plain message.
+  - They assert no names or other personal values and store nothing, so real data never lands in the repo.
+  - **Why:** the fixtures are fake people with a real structure. If CMS changes that structure, these fail, instead of the fixtures quietly drifting from reality. Passed on Oct 31, 2026 (4 tests, 718 checks).
 
 ## Out of scope
 

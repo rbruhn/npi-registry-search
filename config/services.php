@@ -28,6 +28,14 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'npi_registry' => [
+        'url' => env('NPI_REGISTRY_URL', 'https://npiregistry.cms.hhs.gov/api/'),
+        'version' => '2.1',
+        'timeout' => 10,
+        // CMS rate-limits queries per hour and refreshes its data daily.
+        'cache_seconds' => 3600,
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

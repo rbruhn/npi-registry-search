@@ -1,0 +1,100 @@
+<?php
+
+use App\Npi\Data\Provider;
+use App\Npi\Data\SearchCriteria;
+use App\Npi\NpiRegistry;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+
+// CMS is faked with the anonymized page of 50 Tallahassee pharmacists.
+
+beforeEach(function () {
+    Http::fake([
+        'npiregistry.cms.hhs.gov/*' => Http::response(
+            json_decode(file_get_contents(base_path('tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json')), true),
+        ),
+    ]);
+});
+
+/**
+ * The query string of the one request sent to CMS.
+ *
+ * @return array<string, string>
+ */
+function sentQuery(): array
+{
+    $requests = Http::recorded();
+    expect($requests)->toHaveCount(1);
+
+    $url = $requests[0][0]->url();
+    expect($url)->toStartWith('https://npiregistry.cms.hhs.gov/api/?');
+
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+    return $query;
+}
+
+function search(array $criteria, int $page = 1): array
+{
+    return app(NpiRegistry::class)->search(SearchCriteria::fromArray($criteria), $page);
+}
+
+it('sends the search, the API version, 50 per page and skip 0 for the first page', function () {
+    search(['taxonomy_description' => 'pharmacist', 'city' => 'Tallahassee', 'state' => 'FL']);
+
+    // Exactly these parameters: nothing the user typed can add another.
+    expect(sentQuery())->toEqual([
+        'version' => '2.1',
+        'taxonomy_description' => 'pharmacist',
+        'city' => 'Tallahassee',
+        'state' => 'FL',
+        'limit' => '50',
+        'skip' => '0',
+    ]);
+});
+
+it('skips 50 results per page', function (int $page, string $skip) {
+    search(['last_name' => 'smith'], $page);
+
+    expect(sentQuery()['skip'])->toBe($skip);
+})->with([
+    'page 2' => [2, '50'],
+    'page 3' => [3, '100'],
+    'page 24, the last' => [24, '1150'],
+]);
+
+it('keeps the page between 1 and 24, whatever it is given', function (int $page, string $skip) {
+    // The API can't skip more than 1,000, so page 24 (skip 1,150 with a
+    // limit of 50 reaches result 1,200) is the last one.
+    search(['last_name' => 'smith'], $page);
+
+    expect(sentQuery()['skip'])->toBe($skip);
+})->with([
+    'page 0' => [0, '0'],
+    'negative page' => [-5, '0'],
+    'page 25' => [25, '1150'],
+    'page 1000' => [1000, '1150'],
+]);
+
+it('sends exact first name as use_first_name_alias=False', function () {
+    search(['first_name' => 'robert', 'exact_first_name' => '1', 'last_name' => 'smith']);
+
+    expect(sentQuery())->toMatchArray(['first_name' => 'robert', 'use_first_name_alias' => 'False'])
+        ->not->toHaveKey('exact_first_name');
+});
+
+it('returns the results as Provider objects, in the order CMS sent them', function () {
+    $providers = search(['taxonomy_description' => 'pharmacist', 'city' => 'Tallahassee']);
+
+    expect($providers)->toHaveCount(50)
+        ->each->toBeInstanceOf(Provider::class)
+        ->and($providers[0]->npi)->toBe('9000000001')
+        ->and($providers[1]->name)->toBe('MARY JO EXAMPLE')
+        ->and($providers[49]->npi)->toBe('9000000050');
+});
+
+it('sends nothing but GET requests', function () {
+    search(['last_name' => 'smith']);
+
+    Http::assertSent(fn (Request $request) => $request->method() === 'GET');
+});
