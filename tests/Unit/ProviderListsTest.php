@@ -1,5 +1,6 @@
 <?php
 
+use App\Npi\Data\Endpoint;
 use App\Npi\Data\Provider;
 
 // The details panel's lists. SAMPLE HOSPICE CARE INC is a hand-made fake
@@ -95,6 +96,35 @@ it('copes with an endpoint whose fields are missing or empty', function () {
         ->and($endpoint->contentType)->toBeNull()
         ->and($endpoint->affiliation)->toBe('No')
         ->and($endpoint->location)->toBe('500 SAMPLE PKWY, SUITE 200, TALLAHASSEE, FL 32308-0001');
+});
+
+it('shows the specific description when the use is Other', function () {
+    $endpoint = Endpoint::fromApi([
+        'endpoint' => 'https://exchange.sample-hospice.test',
+        'endpointType' => 'OTHERS',
+        'endpointTypeDescription' => 'Other URL',
+        'use' => 'OTHER',
+        'useDescription' => 'Other',
+        'useOtherDescription' => 'REFERRALS',
+    ]);
+
+    expect($endpoint->use)->toBe('REFERRALS');
+});
+
+it('falls back to the codes when an endpoint has no descriptions', function () {
+    $endpoint = Endpoint::fromApi([
+        'endpoint' => 'intake@direct.sample-hospice.test',
+        'endpointType' => 'DIRECT',
+        'use' => 'HIE',
+        'contentType' => 'CSV',
+        'contentTypeDescription' => '',
+    ]);
+
+    expect($endpoint->type)->toBe('DIRECT')
+        ->and($endpoint->use)->toBe('HIE')
+        ->and($endpoint->contentType)->toBe('CSV')
+        ->and($endpoint->affiliation)->toBeNull()
+        ->and($endpoint->location)->toBeNull();
 });
 
 it('has no other names or endpoints when the record has none', function () {

@@ -435,6 +435,23 @@ Concerns:
   - **Accepted survivors:** removing or moving the `npi-search:` prefix in `cacheKey()`. The prefix only makes this app's keys easy to spot in the cache; Laravel's own cache prefix keeps apps apart (Redis is shared between sites here). Testing the exact key text would pin an implementation detail without protecting any behavior.
   - The `FIELDS` and `SEARCHABLE_FIELDS` lists show as "uncovered": PHP evaluates constants when the class loads, so coverage can't attribute them to a test. They're tested in practice; removing a field breaks several tests.
   - Every other mutation of `SearchCriteria` was caught.
+- **Mutation testing on Provider, Address and Endpoint** (Oct 30, 2026):
+  - The first run left 44 mutations uncaught. About half were real gaps, now covered by tests:
+    - a name suffix ("CHRIS ALAN PLACEHOLDER Jr., PharmD");
+    - the state in the match note (a primary address in Georgia, a mailing address in Florida) and a full 9-digit ZIP search;
+    - sex `F` as "Female";
+    - an odd record: a name given as a list, stray spaces, non-object entries in the lists with good entries after them, a former name with only a credential, and an organization that names no official;
+    - addresses with only some parts (only a second street line, no city, only a city) and the country in a foreign address's map link;
+    - endpoint fallbacks: a "use" of Other with its own description, codes without descriptions, and no address.
+  - Three constructor defaults that `fromApi()` always overrides were removed (`Taxonomy` and `Address` values are now required), which made the code simpler and removed their mutants.
+  - **Accepted survivors (16)**, none of which can change what a user sees:
+    - `(string)` casts before text functions: the result is the same without them, and they're kept to avoid PHP 8.5 deprecation warnings on a missing value.
+    - Defaults for data CMS always sends: an organization name, the NPI number, a taxonomy's `primary` key.
+    - The suffix in former names and in the authorized official's name: no real response we checked had either, so there's no honest example to test with.
+    - Comparing the whole search instead of only its address fields in the match note: the other fields have no address to compare, so the result is the same.
+    - Uppercasing a stored city before comparing: CMS stores cities in capitals.
+    - An endpoint's content-type description versus its code: in real data they're the same text (`CSV`), and "Other" is replaced by its specific description.
+    - Filtering empty parts of an endpoint's location: they were already removed.
 - **Service:**
   - Maps results.
   - `skip` is `(page - 1) × 50`, and the page is clamped to 1–24.

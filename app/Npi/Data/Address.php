@@ -11,13 +11,13 @@ readonly class Address
     public function __construct(
         public array $lines,
         public ?string $city,
-        public ?string $state = null,
-        public ?string $postalCode = null,
-        public string $cityStateZip = '',
-        public ?string $country = null,
-        public ?string $phone = null,
-        public ?string $fax = null,
-        public string $mapUrl = '',
+        public ?string $state,
+        public ?string $postalCode,
+        public string $cityStateZip,
+        public ?string $country,
+        public ?string $phone,
+        public ?string $fax,
+        public string $mapUrl,
     ) {}
 
     /**

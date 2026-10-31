@@ -56,9 +56,16 @@ it('matches a ZIP by its first digits, the way the API does', function (string $
     expect(matchNote('9000000002', ['postal_code' => $zip]))->toBe($note);
 })->with([
     '5-digit ZIP of the mailing address' => ['32312', 'Matched on mailing address: TALLAHASSEE, FL 32312-0001'],
+    '9-digit ZIP of the mailing address' => ['323120001', 'Matched on mailing address: TALLAHASSEE, FL 32312-0001'],
     'ZIP wildcard of the mailing address' => ['3231*', 'Matched on mailing address: TALLAHASSEE, FL 32312-0001'],
     'ZIP wildcard that also fits the primary' => ['323*', null],
 ]);
+
+it('compares the state too', function () {
+    // 9000000050 FINLEY FICTIONS: primary ATLANTA GA, mailing TALLAHASSEE FL.
+    expect(matchNote('9000000050', ['taxonomy_description' => 'pharmacist', 'state' => 'FL']))
+        ->toBe('Matched on mailing address: TALLAHASSEE, FL 32312-0096');
+});
 
 it('needs every searched field to match the same address', function () {
     // Tallahassee is the mailing city, but the ZIP is the primary address's,

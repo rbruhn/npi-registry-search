@@ -19,6 +19,11 @@ it('shows an individual\'s codes as words and keeps the dates as CMS gives them'
         ->and($provider->authorizedOfficial)->toBeNull();
 });
 
+it('shows sex F as Female', function () {
+    // MARY JO EXAMPLE: sex F
+    expect(Provider::fromApi(npiFixtureRecord('9000000002'))->sex)->toBe('Female');
+});
+
 it('shows the certification date when there is one', function () {
     // DREW LEE TESTER: certification_date 2020-11-30
     expect(Provider::fromApi(npiFixtureRecord('9000000003'))->certificationDate)->toBe('2020-11-30');

@@ -55,5 +55,17 @@ it('shows the country and keeps the postal code as given for a foreign address',
 
     expect($address->postalCode)->toBe('M5V 2T6')
         ->and($address->country)->toBe('Canada')
-        ->and($address->phone)->toBe('+1 416 555 0100');
+        ->and($address->phone)->toBe('+1 416 555 0100')
+        ->and($address->mapUrl)->toBe('https://www.google.com/maps/search/?api=1&query=100%20SAMPLE%20ST%20W%2C%20TORONTO%2C%20ON%20M5V%202T6%2C%20Canada');
 });
+
+it('builds the display line from whatever parts the address has', function (array $address, array $lines, string $cityStateZip) {
+    $address = Address::fromApi($address);
+
+    expect($address->lines)->toBe($lines)
+        ->and($address->cityStateZip)->toBe($cityStateZip);
+})->with([
+    'only a second street line' => [['address_2' => 'SUITE 5', 'city' => 'TALLAHASSEE', 'state' => 'FL'], ['SUITE 5'], 'TALLAHASSEE, FL'],
+    'no city' => [['address_1' => '100 SAMPLE ST', 'state' => 'FL', 'postal_code' => '32304'], ['100 SAMPLE ST'], 'FL 32304'],
+    'only a city' => [['city' => 'TALLAHASSEE'], [], 'TALLAHASSEE'],
+]);

@@ -16,6 +16,48 @@ it('names an individual with middle name and credential, and adds the prefix to 
         ->and($provider->fullName)->toBe('Dr. DREW LEE TESTER, PharmD');
 });
 
+it('includes a name suffix before the credential', function () {
+    // CHRIS ALAN PLACEHOLDER, suffix Jr., credential PharmD
+    expect(Provider::fromApi(npiFixtureRecord('9000000004'))->name)->toBe('CHRIS ALAN PLACEHOLDER Jr., PharmD');
+});
+
+it('copes with odd values without breaking', function () {
+    // CMS always sends text, lists of objects and a named official, but one
+    // malformed record must not break the results page.
+    $provider = Provider::fromApi([
+        'number' => '9000000099',
+        'enumeration_type' => 'NPI-1',
+        'basic' => ['first_name' => ['JOHN'], 'last_name' => '  SAMPLE  ', 'credential' => ' PharmD '],
+        'practiceLocations' => [null, 'not an address', ['address_1' => '100 SAMPLE ST', 'city' => 'MADISON']],
+        'endpoints' => ['not an endpoint', ['endpoint' => 'intake@direct.sample.test', 'endpointType' => 'DIRECT']],
+        'other_names' => [
+            'not a name',
+            ['type' => 'Former Name', 'first_name' => '--', 'last_name' => ''],
+            ['type' => 'Former Name', 'credential' => 'R.PH.'],
+            ['type' => 'Former Name', 'first_name' => 'JOHN', 'last_name' => 'OLDNAME'],
+        ],
+    ]);
+
+    // Bad entries are skipped; good ones after them are kept, as a plain list.
+    expect($provider->name)->toBe('SAMPLE, PharmD')
+        ->and($provider->secondaryAddresses)->toHaveCount(1)
+        ->and($provider->secondaryAddresses[0]->city)->toBe('MADISON')
+        ->and($provider->endpoints)->toHaveCount(1)
+        ->and($provider->endpoints[0]->endpoint)->toBe('intake@direct.sample.test')
+        ->and($provider->otherNames)->toHaveCount(1)
+        ->and($provider->otherNames[0]->name)->toBe('JOHN OLDNAME');
+});
+
+it('has no authorized official when an organization record names none', function () {
+    $provider = Provider::fromApi([
+        'number' => '9000000099',
+        'enumeration_type' => 'NPI-2',
+        'basic' => ['organization_name' => 'SAMPLE PHARMACY LLC', 'authorized_official_title_or_position' => 'Owner'],
+    ]);
+
+    expect($provider->authorizedOfficial)->toBeNull();
+});
+
 it('treats the "--" placeholder as empty', function () {
     // JOHN SAMPLE, Mr., name_suffix "--", no middle name or credential
     $provider = Provider::fromApi(npiFixtureRecord('9000000001'));
