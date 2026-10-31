@@ -1,15 +1,16 @@
 @props([
     'address',
+    'label',
 ])
 
 <div {{ $attributes->class('rounded-md border border-slate-200 bg-white p-3 text-sm') }}>
-    <p class="font-medium text-slate-900">{{ $address->label }}</p>
+    <p class="font-medium text-slate-900">{{ $label }}</p>
     <address class="mt-1 not-italic text-slate-700">
         @foreach ($address->lines as $line)
             {{ $line }}<br>
         @endforeach
         {{ $address->cityStateZip }}
-        @if ($address->country && $address->country !== 'United States')
+        @if ($address->country)
             <br>{{ $address->country }}
         @endif
     </address>
