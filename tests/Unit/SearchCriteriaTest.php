@@ -74,6 +74,49 @@ it('uppercases state, provider type and address type codes', function () {
     ]);
 });
 
+it('builds the API query from the search fields', function () {
+    $criteria = SearchCriteria::fromArray([
+        'taxonomy_description' => 'pharmacist',
+        'city' => 'Tallahassee',
+        'state' => 'FL',
+    ]);
+
+    expect($criteria->toQuery())->toBe([
+        'taxonomy_description' => 'pharmacist',
+        'city' => 'Tallahassee',
+        'state' => 'FL',
+    ]);
+});
+
+it('turns exact first name into use_first_name_alias=False', function () {
+    $criteria = SearchCriteria::fromArray([
+        'first_name' => 'robert',
+        'exact_first_name' => '1',
+        'last_name' => 'smith',
+    ]);
+
+    expect($criteria->toQuery())->toBe([
+        'first_name' => 'robert',
+        'use_first_name_alias' => 'False',
+        'last_name' => 'smith',
+    ]);
+});
+
+it('leaves exact first name out when there is no first name it can apply to', function (array $input, array $query) {
+    // The API ignores the alias setting for wildcard first names, and it means
+    // nothing without a first name, so it isn't sent.
+    expect(SearchCriteria::fromArray($input)->toQuery())->toBe($query);
+})->with([
+    'wildcard first name' => [
+        ['first_name' => 'rob*', 'exact_first_name' => '1'],
+        ['first_name' => 'rob*'],
+    ],
+    'no first name' => [
+        ['last_name' => 'smith', 'exact_first_name' => '1'],
+        ['last_name' => 'smith'],
+    ],
+]);
+
 it('ignores a field given as an array instead of failing', function () {
     // A hand-edited URL such as /results?last_name[]=smith&city=Tallahassee
     $criteria = SearchCriteria::fromArray([

@@ -154,6 +154,38 @@ readonly class SearchCriteria
     }
 
     /**
+     * The search's part of the API request. The service adds version, limit
+     * and skip.
+     *
+     * Our exact_first_name is not an API parameter: it becomes
+     * use_first_name_alias=False (no nicknames), and only when there is a
+     * first name without a wildcard, since the API ignores the setting for
+     * wildcards and it means nothing without a first name.
+     *
+     * @return array<string, string>
+     */
+    public function toQuery(): array
+    {
+        $query = [];
+
+        foreach ($this->values as $field => $value) {
+            if ($field !== 'exact_first_name') {
+                $query[$field] = $value;
+
+                continue;
+            }
+
+            $firstName = $this->values['first_name'] ?? '';
+
+            if ($firstName !== '' && ! str_ends_with($firstName, '*')) {
+                $query['use_first_name_alias'] = 'False';
+            }
+        }
+
+        return $query;
+    }
+
+    /**
      * @return array<string, string>
      */
     public function toArray(): array

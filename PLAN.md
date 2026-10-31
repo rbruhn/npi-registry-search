@@ -178,8 +178,7 @@ Concerns:
   - **Why:** nothing the user types can add or change a parameter, and every request is predictable and testable.
 - **Page bounds:** `page` is clamped to 1–24 inside the service.
   - **Why:** `skip` can never go past 1,150, whatever the caller passes.
-- **Exact first name:** send `use_first_name_alias=False` only when the box is checked and there is a non-wildcard first name.
-  - **Why:** the docs say the alias setting doesn't apply to wildcard searches, so sending it there would only confuse the cache key.
+- **Exact first name** is translated by `SearchCriteria::toQuery()`, not here (see step 2). The service sends whatever `toQuery()` returns, plus `version`, `limit` and `skip`.
 - **Timeouts:** 10 s timeout, retry twice on connection errors only. On failure, throw `NpiRegistryException` with a message safe to show the user, and log the details.
   - **Why:** a slow government API mustn't hang the page, and users shouldn't see stack traces or raw API text they can't act on.
 - **API errors in a 200 response:** turn every entry in `Errors` into the exception's messages, keyed by field where the API gives one.
@@ -212,6 +211,12 @@ Concerns:
 
 The values always come back in `FIELDS` order, whatever order the input used.
 - **Why:** the same search always produces the same URL and the same cache key.
+
+**What `toQuery()` sends to the API:** the user's part of the request; the service adds `version`, `limit` and `skip`.
+- Every field passes through unchanged, since our field names are the API's parameter names.
+- The one exception is `exact_first_name`, which is our name for the checkbox, not an API parameter. It becomes `use_first_name_alias=False` ("no nicknames"; the API's default is True), in the same place in the order.
+- It's only sent with a first name that has no wildcard. Otherwise it's dropped.
+  - **Why:** the API docs say the nickname setting doesn't apply to wildcard searches, and without a first name it means nothing. This is where the validation decision ("not an error, just nothing to apply to") takes effect.
 
 ### 3. `Provider` value object (`app/Npi/Data/Provider.php`)
 
@@ -368,10 +373,12 @@ Concerns:
   - Converts accented letters; keeps a straight apostrophe and straightens a curly one.
   - Drops the dash from a ZIP+4 only; a dash anywhere else is left for validation.
   - Uppercases the state, provider type and address type codes.
+- **SearchCriteria (`toQuery()`):**
+  - Fields pass through with the API's names.
+  - Exact first name becomes `use_first_name_alias=False` with a plain first name, and is dropped with a wildcard first name or no first name.
 - **SearchCriteria (still to come):**
-  - Only whitelisted, non-empty params are sent.
   - `toUrl()` round-trips through `fromArray()`.
-  - The alias flag is sent only for a non-wildcard first name with the box checked.
+  - `summary()` labels each field for the results page.
   - The cache key is stable.
 - **Service:**
   - Maps results.
