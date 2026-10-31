@@ -151,6 +151,8 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
     | Physicians, ZIP 10001 | 84 | 44 (52%) | 40 |
     | **Total** | **884** | **631 (71%)** | **253** |
 
+    **The search doesn't cause it.** A natural guess is that the API lists the address that matched first. It doesn't: Tallahassee pharmacists come back 161 / 162 / 160 mailing-first with no `address_purpose`, with `PRIMARY` and with `MAILING`; a search with no address fields at all (John Smith) is still 154 of 200 mailing-first; and Walgreen* nationwide, also with no address fields, goes the other way (149 of 200 practice-first). The order belongs to each provider's record, not to the search.
+
     The order is mixed in every search, for individuals and organizations alike, so neither "the first one" nor "the second one" is reliable. Code that trusted the documented order would show the mailing address as the practice address for about 7 in 10 providers. **Why it matters:** the code picks addresses by `address_purpose`, never by position.
   - Example of the matched-address problem: that same provider came back in a Tallahassee search because her **mailing** address is in Tallahassee. Her primary practice address is in Crawfordville, which is all the official site shows in its results table.
 - Without `address_purpose`, city/state/ZIP match the mailing address **or any** practice location. In one search of Tallahassee pharmacists with `SECONDARY`, all 11 results matched only on a secondary location.
