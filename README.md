@@ -6,9 +6,9 @@ Laravel 13, Livewire 4, Tailwind 4, Pest 5. Every call to the NPI Registry API i
 
 ## What it does
 
-- **Search** (`/`): the required fields, plus provider type, organization name, address type and an exact-first-name option. Input is checked against the API's documented rules before anything is sent, with a plain message next to each field.
-- **Results** (`/results?…`): 50 providers per page with Previous and Next, up to the API's limit of 1,200. The search and page are in the URL, so refresh, Back and shared links all work.
-- **Provider details**: clicking an NPI opens the provider's details under its row (addresses, taxonomies and licenses, other names, electronic addresses for records exchange) and closing them leaves you where you were. Each panel links to the provider's official registry page.
+- **Search** (`/`): the required fields, plus provider type, organization name, address type, a results-per-page choice and **Exact matches only**, which works like the official site's checkbox. Unchecked (the default), last name, organization name, city and ZIP match by their start (Orange also finds Orange Park), and first names include similar names and nicknames (Robert also finds Bob); checked, everything must match in full. Input is checked against the API's documented rules before anything is sent, with a plain message next to each field.
+- **Results** (`/results?…`): 50 providers per page by default, or 100, 150 or 200, with Previous and Next, up to the API's limit of 1,200. The search and page are in the URL, so refresh, Back and shared links all work.
+- **Provider details**: clicking an NPI opens the provider's details under its row (addresses, taxonomies and licenses, other names, electronic addresses for records exchange, and other identifiers such as a Medicaid number when a record has them) and closing them leaves you where you were. Each panel links to the provider's official registry page.
 - **Match note**: when a search matched a provider's mailing or secondary address rather than their primary practice address, the row says so, instead of showing an address that seems unrelated to the search.
 
 ## Requirements
@@ -57,7 +57,7 @@ A small separate group calls the real API to check that its responses still have
 vendor/bin/pest --mutate
 ```
 
-Mutation testing (needs a coverage driver such as PCOV or Xdebug) checks that the tests catch deliberate bugs in the code. Each test file names the classes it tests with `covers()`, and the run mutates those classes; add `--everything` to mutate every class in `app/`. The results, and the survivors accepted as harmless, are recorded in PLAN.md.
+Mutation testing (needs a coverage driver such as PCOV or Xdebug, and Node on the `PATH`, since the browser tests are part of the suite) checks that the tests catch deliberate bugs in the code. Each test file names the classes it tests with `covers()`, and the run mutates those classes; add `--everything` to mutate every class in `app/`. The results, and the survivors accepted as harmless, are recorded in PLAN.md.
 
 ## How the code is organized
 
@@ -76,9 +76,11 @@ Mutation testing (needs a coverage driver such as PCOV or Xdebug) checks that th
 Each is explained in full in [PLAN.md](PLAN.md).
 
 - **The search goes in the URL.** Refresh, Back, bookmarks and shared links all work, which the official registry's search does not. NPI data is public; a search involving patient data would never go in a URL.
-- **Previous and Next, not page numbers.** The API returns no total count, so "page 3 of 17" isn't possible without fetching everything.
+- **Results match the official site's search.** The official site doesn't use the public API; its own search matches names and cities by their start unless Exact is checked. The app reproduces that with the public API's own options, and in every search compared it returned the same providers in the same order. The differences between the two APIs are listed in PLAN.md (D1–D5).
+- **All 1,200 results can be reached.** The API quietly treats a request to skip more than 1,000 results as 1,000, so a large search's last pages would repeat earlier rows and its final results would never appear. Pages past row 1,000 ask for the rows from 1,001 on and keep only their own (PLAN.md, A1).
+- **Previous and Next, not page numbers.** The API returns no total count, so "page 3 of 17" isn't possible without fetching everything. For the same reason the page size is chosen on the form, not the results page: nothing there could say whether a bigger page would help.
 - **Details open under the row.** Every search result already holds the whole provider record, so opening details makes no extra request. The official provider page can't be embedded (it forbids framing), so it's linked instead.
-- **Addresses are picked by their label, never their position.** The API's documentation says the practice address is always listed first; across 884 real records it was second 71% of the time.
+- **Addresses are picked by their label, never their position.** The API page's description of its JSON response says the practice address is always listed first; across 884 real records it was second 71% of the time.
 - **Validation mirrors the API's documented rules,** so users get a clear message instead of a wasted request. Accented letters, which the API rejects, are converted (Muñoz is searched as Munoz). Taxonomy text is left to the API, which checks it against the official list.
 - **Failures are handled, not cached.** API errors appear next to the field they're about; a slow connection is retried, a busy or failing server is not; results are cached for an hour, because the API is rate-limited, and failures are never cached.
 - **Test data has the API's real structure and fake people.** NPI data is public, but copying real providers' names, addresses and phone numbers into a repository isn't needed to test the code.
