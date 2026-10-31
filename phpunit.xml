@@ -12,6 +12,12 @@
             <directory>tests/Feature</directory>
         </testsuite>
     </testsuites>
+    <groups>
+        <exclude>
+            <!-- Calls the real NPI Registry. Run it on purpose with the "live" group option of php artisan test. -->
+            <group>live</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>app</directory>

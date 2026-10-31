@@ -469,6 +469,7 @@ Concerns:
     - Uppercasing a stored city before comparing: CMS stores cities in capitals.
     - An endpoint's content-type description versus its code: in real data they're the same text (`CSV`), and "Other" is replaced by its specific description.
     - Filtering empty parts of an endpoint's location: they were already removed.
+- **Mutation testing on NpiRegistry** (Oct 31, 2026): every mutation was caught (page clamping, retrying only connection failures, the 429 and 5xx handling, mapping API errors to fields, the cache key and not caching failures). The only lines reported are the `PER_PAGE` and `MAX_PAGE` constants, "uncovered" for the same reason as `SearchCriteria`'s field lists; changing either breaks the paging tests.
 - **Service** (`tests/Feature/NpiRegistryTest.php`):
   - Done: exactly `version`, the search fields, `limit=50` and `skip` are sent, and nothing else; `skip` is `(page - 1) × 50`; the page is clamped to 1–24 (0, negative, 25 and 1000); exact first name goes out as `use_first_name_alias=False`; results become `Provider` objects in CMS's order; only GET requests.
   - Errors (`tests/Feature/NpiRegistryErrorsTest.php`). Done: several API errors on their fields; `generic` under `search`; error 14's plain message; an error on `version` as our problem, logged; no response twice then results (3 requests); no response three times; busy (429) and server error (500) not retried; no `results` key.
@@ -508,8 +509,10 @@ Concerns:
   - An NPI that isn't on the current page is ignored.
   - Open rows are cleared on a page change.
   - Empty detail sections are hidden.
-- One opt-in live test (`--group=live`) that hits the real API, skipped by default.
-  - **Why:** proves the fixtures still match the real API, without running against it on every test run.
+- **Live tests** (`tests/Feature/LiveNpiRegistryTest.php`, the `live` group): the only tests that call the real API. `phpunit.xml` excludes the group, so normal runs and CI never call CMS; run them on purpose with `php artisan test --group=live`.
+  - They check the **shape** the fixtures copy: every record has the expected fields, a 10-digit NPI starting with 1 or 2, a type of NPI-1 or NPI-2, exactly one LOCATION and one MAILING address, and a true/false `primary` on every taxonomy; a rejected search comes back as HTTP 200 with an `Errors` list (`field` and `number`); a search runs end to end through `NpiRegistry`; and the unknown-specialty error becomes the plain message.
+  - They assert no names or other personal values and store nothing, so real data never lands in the repo.
+  - **Why:** the fixtures are fake people with a real structure. If CMS changes that structure, these fail, instead of the fixtures quietly drifting from reality. Passed on Oct 31, 2026 (4 tests, 718 checks).
 
 ## Out of scope
 
