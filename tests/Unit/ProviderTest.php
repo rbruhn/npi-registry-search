@@ -1,9 +1,10 @@
 <?php
 
 use App\Npi\Data\Address;
+use App\Npi\Data\ApiValue;
 use App\Npi\Data\Provider;
 
-covers(Provider::class, Address::class);
+covers(Provider::class, Address::class, ApiValue::class);
 
 // Fake records with the real API's structure, from
 // tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json.

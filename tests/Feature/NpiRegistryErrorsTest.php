@@ -23,11 +23,6 @@ function fakeCms(mixed $response): void
     Http::fake(['npiregistry.cms.hhs.gov/*' => $response]);
 }
 
-function cmsPage(): array
-{
-    return json_decode(file_get_contents(base_path('tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json')), true);
-}
-
 /**
  * What searchFails() sends to CMS by default, as it appears in the logs.
  */
@@ -92,7 +87,7 @@ it('treats an error on a field the user does not control as our problem, and log
 });
 
 it('retries when CMS does not respond, and returns the results once it does', function () {
-    fakeCms(Http::sequence()->pushFailedConnection()->pushFailedConnection()->push(cmsPage()));
+    fakeCms(Http::sequence()->pushFailedConnection()->pushFailedConnection()->push(npiFixturePage()));
 
     $providers = app(NpiRegistry::class)->search(SearchCriteria::fromArray(['last_name' => 'smith']));
 
@@ -138,7 +133,7 @@ it('treats a response without results as no results', function () {
 });
 
 it('skips entries in the results that are not provider records', function () {
-    $records = cmsPage()['results'];
+    $records = npiFixturePage()['results'];
     fakeCms(Http::response(['result_count' => 3, 'results' => [$records[0], 'not a record', $records[1]]]));
 
     $providers = app(NpiRegistry::class)->search(SearchCriteria::fromArray(['last_name' => 'smith']));

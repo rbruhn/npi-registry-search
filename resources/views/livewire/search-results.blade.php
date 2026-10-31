@@ -55,7 +55,7 @@
                 <ol class="divide-y divide-slate-200">
                     @foreach ($providers as $provider)
                         <x-provider.row :provider="$provider"
-                                        :match-note="$provider->matchNote($search)"
+                                        :match-note="$matchNotes[$provider->npi] ?? null"
                                         :expanded="in_array($provider->npi, $expanded, true)"
                                         wire:key="provider-{{ $provider->npi }}" />
                     @endforeach

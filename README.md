@@ -66,6 +66,7 @@ Mutation testing (needs a coverage driver such as PCOV or Xdebug) checks that th
 | `app/Npi/NpiRegistry.php` | The only class that calls the API: builds the request, handles errors and retries, caches results |
 | `app/Npi/Data/SearchCriteria.php` | Cleans, validates and translates a search; the one place that decides what reaches the API |
 | `app/Npi/Data/Provider.php` and siblings | One API record turned into what the pages show |
+| `app/Npi/MatchNote.php` | The note under a result that matched an address other than its primary practice address |
 | `app/Npi/Rules/` | Validation rules for NPI numbers, ZIP codes and name or city text |
 | `app/Livewire/` | The search form and results pages |
 | `resources/views/components/` | Blade components for the form, results, rows and provider details |

@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Npi\Data\Provider;
 use App\Npi\Data\SearchCriteria;
+use App\Npi\MatchNote;
 use App\Npi\NpiRegistry;
 use App\Npi\NpiRegistryException;
 use Illuminate\View\View;
@@ -61,6 +62,11 @@ class SearchResults extends Component
      */
     private ?array $results = null;
 
+    /**
+     * The search on screen, built from the locked criteria once per request.
+     */
+    private ?SearchCriteria $search = null;
+
     public function mount(): void
     {
         $validator = SearchCriteria::validator(request()->query());
@@ -106,7 +112,7 @@ class SearchResults extends Component
 
     public function render(): View
     {
-        $search = SearchCriteria::fromArray($this->criteria);
+        $search = $this->search();
         $perPage = $search->perPage();
         $lastPage = NpiRegistry::lastPage($perPage);
         $page = $this->clampedPage($this->page);
@@ -116,6 +122,10 @@ class SearchResults extends Component
         return view('livewire.search-results', [
             'search' => $search,
             'providers' => $results['providers'],
+            'matchNotes' => array_combine(
+                array_column($results['providers'], 'npi'),
+                array_map(fn (Provider $provider): ?string => MatchNote::for($provider, $search), $results['providers']),
+            ),
             'failure' => $results['failure'],
             'cmsErrors' => $results['errors'],
             'from' => $count > 0 ? ($page - 1) * $perPage + 1 : 0,
@@ -137,9 +147,14 @@ class SearchResults extends Component
 
     private function clampedPage(int $page): int
     {
-        $lastPage = NpiRegistry::lastPage(SearchCriteria::fromArray($this->criteria)->perPage());
+        $lastPage = NpiRegistry::lastPage($this->search()->perPage());
 
         return max(1, min($lastPage, $page));
+    }
+
+    private function search(): SearchCriteria
+    {
+        return $this->search ??= SearchCriteria::fromArray($this->criteria);
     }
 
     /**
@@ -156,7 +171,7 @@ class SearchResults extends Component
         }
 
         try {
-            $providers = app(NpiRegistry::class)->search(SearchCriteria::fromArray($this->criteria), $this->clampedPage($this->page));
+            $providers = app(NpiRegistry::class)->search($this->search(), $this->clampedPage($this->page));
 
             return $this->results = ['providers' => $providers, 'failure' => null, 'errors' => []];
         } catch (NpiRegistryException $exception) {
