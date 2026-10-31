@@ -1,12 +1,12 @@
 # NPI Registry Search — plan
 
-Laravel 13, Livewire 4, Tailwind 4, Pest 5. A search page and a results page for the CMS NPI Registry, laid out like the official registry's `/search` and `/results`.
+Laravel 13, Livewire 4, Tailwind 4, Pest 5. A search page (`/`) and a results page (`/results`) for the CMS NPI Registry, laid out like the official registry's search and results pages.
 
 **Why this stack:** BetterRX's own stack is Laravel and Livewire, and the spec gives a bonus for a Laravel backend. Livewire keeps every call to the NPI API on the server, which the spec requires, without building a separate JSON API for a JavaScript front end. Pest is the test runner I use day to day.
 
 ## What the app does, start to finish
 
-1. On `/search` (`/` redirects there), the user fills in the search form and presses Search.
+1. On `/`, the user fills in the search form and presses Search.
    - Required by the spec: first name, last name, NPI number, taxonomy description, city, state, ZIP.
    - Extra filters: **Provider type** (Any / Individual / Organization), **Organization name**, **Address type** (Any / Primary practice location / Secondary practice location / Any practice location / Mailing), and an **Exact first name** checkbox.
    - **Why the extras:** each one fixes a real gap found in the API docs or live testing, and the official CMS search form offers the same kinds of filters (see "What the official registry does" below):
@@ -42,9 +42,10 @@ Costs, and how they're handled:
 
 - **The form is tall:** seven spec fields plus the extra filters. With the form above the results, the results would start far down the page and every page change would scroll past it.
 - **The URL always describes what's on screen:** there is no form on the results page, so there's no "edited the form but didn't press Search" state that could leave the URL and the results out of step.
-- **Each URL means one thing:** `/search` is the form, and `/results?…` is one page of one search. The browser's Back button does the right thing on its own: from page 3 to page 2, and from page 1 to the form.
+- **Each URL means one thing:** `/` is the form, and `/results?…` is one page of one search. The browser's Back button does the right thing on its own: from page 3 to page 2, and from page 1 to the form.
 - **Two small Livewire components** instead of one that switches modes, which is simpler to build and test.
-- **Same structure as the official registry,** which uses `/search` and `/results`, so its users will recognize it. The difference is that its `/results` URL carries nothing (see below), and ours carries the whole search.
+- **Same structure as the official registry,** which also has a search page and a `/results` page, so its users will recognize it. The difference is that its `/results` URL carries nothing (see below), and ours carries the whole search.
+- **Why the form is at `/` and not `/search` like the official site:** one fewer route and no redirect, and the address people type or bookmark is the search page itself. Copying the official paths exactly added nothing.
 - **Cost:** refining a search takes one more click (Modify search). The form comes back filled in, so it's quick.
 
 ### Editing a results URL by hand
@@ -237,10 +238,10 @@ Concerns:
 - Trim whitespace.
 - If the API still returns an error, show its messages on the results page with a Modify search link.
 
-### 5. `SearchForm` Livewire page component (`/search`)
+### 5. `SearchForm` Livewire page component (`/`)
 
 - The search fields are public properties bound to the URL with `#[Url]`.
-  - **Why:** Livewire sends its updates as POST requests (to `/livewire/update`), just like the official site. `#[Url]` keeps the typed values in the address bar, so **Modify search** can link to `/search?…criteria…` and get the form filled in, and Back from the results returns to a filled-in form.
+  - **Why:** Livewire sends its updates as POST requests (to `/livewire/update`), just like the official site. `#[Url]` keeps the typed values in the address bar, so **Modify search** can link to `/?…criteria…` and get the form filled in, and Back from the results returns to a filled-in form.
 - `search()`: validate with `SearchCriteria::rules()`, then redirect to `/results` with `SearchCriteria::toUrl()` and page 1.
 - The form hides the fields that don't apply to the chosen provider type.
 - Search shows a loading state and is disabled while the request runs.
@@ -282,7 +283,7 @@ Concerns:
   - When the search matched a different address, a smaller second line in the address cell says so: "Matched on mailing address: Tallahassee, FL" or "Matched on secondary location: …".
   - **Why:** the same columns as the official registry, which users already know. The header stays true on every row, and the note explains results the official site leaves unexplained.
 - Results page header: the search summary line, **Modify search** and **New search**.
-- Form (`/search`):
+- Form (`/`):
   - Required spec fields first.
   - Extra filters in a "More filters" section.
     - **Why:** the spec's fields stay front and center, and the extras are there when needed.
@@ -341,8 +342,7 @@ Concerns:
 - **Search form:**
   - A valid search redirects to `/results` with the criteria in the URL and no API call of its own.
   - An invalid search stays on the form with the errors.
-  - `/search?…criteria…` loads the form filled in.
-  - `/` redirects to `/search`.
+  - `/?…criteria…` loads the form filled in.
 - **Results page:**
   - Shows 50 with the right "Results" heading and the search summary.
   - A hand-edited URL with valid criteria runs that search; with invalid criteria it shows the errors and makes no API call.

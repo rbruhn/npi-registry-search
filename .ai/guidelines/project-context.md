@@ -3,7 +3,7 @@
 A Laravel 13 + Livewire 4 app that searches the CMS NPI Registry API (`https://npiregistry.cms.hhs.gov/api/?version=2.1`) and lists providers. `PLAN.md` is the design; read it before changing behavior, and keep its "Why" notes current when a decision changes.
 
 ## Pages
-- `/search` (`SearchForm`): the form only. A valid search redirects to `/results` with the criteria in the query string. `/` redirects here.
+- `/` (`SearchForm`, route name `search`): the form only. A valid search redirects to `/results` with the criteria in the query string.
 - `/results` (`SearchResults`): the results only, 50 per page, Previous/Next, expandable rows for provider details. The criteria come from the URL and are `#[Locked]`; `page` is `#[Url(history: true)]` and clamped to 1–24.
 
 ## Rules
