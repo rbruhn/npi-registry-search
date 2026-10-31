@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
  // ->use(RefreshDatabase::class)
-    ->in('Feature');
+    ->in('Feature', 'Browser');
 
 /*
 |--------------------------------------------------------------------------
@@ -95,3 +95,48 @@ function fakeCmsWithRows(int $total = 1200): void
         return Http::response(['result_count' => count($results), 'results' => $results]);
     });
 }
+
+/**
+ * Stops this project's Playwright servers that a browser test run left
+ * behind. Pest's browser plugin starts the server with `sh -c` and, when the
+ * run ends, stops the shell but not the Node server under it, which keeps
+ * running. Runs when the test process exits, after the plugin's own cleanup.
+ *
+ * Only a server started from this project whose parent is no longer that
+ * shell is stopped: a run still in progress (its shell is alive) and other
+ * projects' servers are never touched. Linux only, since it reads /proc.
+ */
+function stopLeftoverPlaywrightServers(): void
+{
+    if (! is_dir('/proc') || ! function_exists('posix_kill') || ! defined('SIGTERM')) {
+        return;
+    }
+
+    $project = realpath(dirname(__DIR__));
+
+    foreach (glob('/proc/[0-9]*') ?: [] as $process) {
+        $arguments = explode("\0", (string) @file_get_contents($process.'/cmdline'));
+
+        if (! in_array('run-server', $arguments, true) || @readlink($process.'/cwd') !== $project) {
+            continue;
+        }
+
+        // The parent's pid is the second field after the command name, which is in parentheses.
+        $stat = (string) @file_get_contents($process.'/stat');
+        $parent = (int) (explode(' ', trim(substr($stat, (int) strrpos($stat, ')') + 1)))[1] ?? 0);
+        $parentCommand = (string) @file_get_contents('/proc/'.$parent.'/cmdline');
+
+        if (str_contains($parentCommand, 'run-server')) {
+            continue;
+        }
+
+        // While this process is exiting, the server ignores a first SIGTERM;
+        // a second one a moment later stops it, and the browser with it.
+        $server = (int) basename($process);
+        posix_kill($server, SIGTERM);
+        usleep(200_000);
+        posix_kill($server, SIGTERM);
+    }
+}
+
+register_shutdown_function(stopLeftoverPlaywrightServers(...));

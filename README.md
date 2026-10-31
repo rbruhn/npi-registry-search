@@ -16,6 +16,7 @@ Laravel 13, Livewire 4, Tailwind 4, Pest 5. Every call to the NPI Registry API i
 - PHP 8.5 with the `curl` and `mbstring` extensions
 - Composer 2
 - Node 24 and npm
+- Chromium for the browser tests, installed by `composer setup` through Playwright
 - No database: nothing is stored except a one-hour cache of API responses, kept in files.
 
 ## Setup
@@ -26,7 +27,7 @@ cd npi-registry-search
 composer setup
 ```
 
-`composer setup` installs the PHP and JavaScript dependencies, creates `.env` from `.env.example`, generates the app key and builds the front-end assets.
+`composer setup` installs the PHP and JavaScript dependencies, creates `.env` from `.env.example`, generates the app key, builds the front-end assets and installs Chromium for the browser tests. On Linux, Chromium may also need system libraries: `npx playwright install-deps chromium` adds them (it uses `sudo`).
 
 ## Running
 
@@ -43,6 +44,8 @@ php artisan test
 ```
 
 The suite never calls the real API: the NPI Registry is faked with fixture files that copy the exact structure of real responses but contain fake people (fake NPIs start with 9, which no real NPI does).
+
+It includes a few browser tests (`tests/Browser`), which drive a real Chromium through Pest's browser plugin to check what only a browser can show: the address bar and Back button while paging, clicking a provider open, scrolling and JavaScript errors. CMS is faked for them too. A failed browser test saves a screenshot in `tests/Browser/Screenshots`; `vendor/bin/pest tests/Browser --headed` shows the browser while they run.
 
 ```bash
 php artisan test --group=live

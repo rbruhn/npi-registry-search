@@ -20,6 +20,7 @@
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^5.3",
+        "pestphp/pest-plugin-browser": "^5.2",
         "pestphp/pest-plugin-laravel": "^5.0"
     },
     "autoload": {
@@ -40,7 +41,8 @@
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
             "npm install --ignore-scripts",
-            "npm run build"
+            "npm run build",
+            "npx playwright install chromium"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
