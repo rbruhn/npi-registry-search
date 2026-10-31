@@ -140,7 +140,7 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 **Addresses**
 - Each result's `addresses` holds the primary practice location (`address_purpose` LOCATION) and the mailing address (MAILING). Every other practice location is in `practiceLocations`.
-  - The docs say the primary practice location is always first, but it isn't. NPI 1467662064 (Rita Abarbanel) lists MAILING first, and so do most records on the saved Tallahassee page (Osita Abanah, Andrea Ablordeppey, Access Medical Health Plan): it's the common case, not a rare one. **Why it matters:** the code picks addresses by `address_purpose`, never by position.
+  - The docs say the primary practice location is always first, but it isn't. NPI 1467662064 (Rita Abarbanel) lists MAILING first, and so do 40 of the 50 records on the saved Tallahassee page: it's the common case, not a rare one. Code that trusted the documented order would show the mailing address as the practice address for 4 out of 5 providers. **Why it matters:** the code picks addresses by `address_purpose`, never by position.
   - Example of the matched-address problem: that same provider came back in a Tallahassee search because her **mailing** address is in Tallahassee. Her primary practice address is in Crawfordville, which is all the official site shows in its results table.
 - Without `address_purpose`, city/state/ZIP match the mailing address **or any** practice location. In one search of Tallahassee pharmacists with `SECONDARY`, all 11 results matched only on a secondary location.
 - `address_purpose` values: `LOCATION` (any practice location), `PRIMARY`, `SECONDARY`, `MAILING`.
