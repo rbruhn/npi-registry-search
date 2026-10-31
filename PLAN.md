@@ -185,7 +185,9 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 - `search(SearchCriteria $criteria, int $page = 1): array` returns `Provider[]` (50 per page).
 - No separate lookup method. **Why:** the details come from the search results already on the page, so a second API call would only use up the rate limit.
-- Base URL, timeout and page size in `config/services.php`.
+- The API's base URL and version are in `config/services.php` (`services.npi_registry`); the URL can be overridden with `NPI_REGISTRY_URL`.
+- The page size (`PER_PAGE = 50`) and the last page (`MAX_PAGE = 24`) are constants on `NpiRegistry`. **Why not config:** they're tied to the paging math and the API's 1,200-result limit, not to an environment.
+- It sends a GET with `version`, `SearchCriteria::toQuery()`, `limit` and `skip`, as a query array the HTTP client URL-encodes, and turns each result into a `Provider`, in the order CMS sent them.
 
 **Why a service class:** the Livewire component stays about the UI, and the API rules live in one place that can be tested with faked HTTP.
 
@@ -405,7 +407,7 @@ Concerns:
 
 ## Testing (Pest)
 
-- `Http::preventStrayRequests()` everywhere, and `Http::fake()` with fixture JSON: an individual, an organization, a secondary-location match, and an error response.
+- `Http::preventStrayRequests()` everywhere (set once in `tests/TestCase.php`, so any Feature test that makes an unfaked HTTP call fails instead of reaching CMS), and `Http::fake()` with fixture JSON: an individual, an organization, a secondary-location match, and an error response.
   - **Why:** tests are fast, repeatable, and don't use up the CMS rate limit.
 - **Fixtures have the real API's structure but fake people** (`tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json`). It was made from a real page of results (Tallahassee pharmacists, Oct 30, 2026) by replacing every name, organization name, street address, phone and fax, license number, the last 4 digits of each ZIP+4, and every NPI. Everything else is exactly as CMS sent it: every field, the address order, the `"--"` placeholders, `practiceLocations` labeled `LOCATION`, missing fields, codes, dates, credentials, taxonomies, cities, states and 5-digit ZIPs.
   - **Why fake people:** NPI data is public, but many individual providers are sole proprietors whose mailing address may be their home. Copying real names, addresses and phone numbers into a repo shared with others isn't needed to test the code, so the tests don't. Real structure keeps the fakes honest: the quirks the tests rely on are the API's, not invented ones.
@@ -452,9 +454,8 @@ Concerns:
     - Uppercasing a stored city before comparing: CMS stores cities in capitals.
     - An endpoint's content-type description versus its code: in real data they're the same text (`CSV`), and "Other" is replaced by its specific description.
     - Filtering empty parts of an endpoint's location: they were already removed.
-- **Service:**
-  - Maps results.
-  - `skip` is `(page - 1) × 50`, and the page is clamped to 1–24.
+- **Service** (`tests/Feature/NpiRegistryTest.php`):
+  - Done: exactly `version`, the search fields, `limit=50` and `skip` are sent, and nothing else; `skip` is `(page - 1) × 50`; the page is clamped to 1–24 (0, negative, 25 and 1000); exact first name goes out as `use_first_name_alias=False`; results become `Provider` objects in CMS's order; only GET requests.
   - Maps one or several `Errors` to the exception.
   - A timeout or rate limit becomes a friendly exception.
   - Responses are cached.
