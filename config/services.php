@@ -31,6 +31,7 @@ return [
     'npi_registry' => [
         'url' => env('NPI_REGISTRY_URL', 'https://npiregistry.cms.hhs.gov/api/'),
         'version' => '2.1',
+        'timeout' => 10,
     ],
 
     'slack' => [

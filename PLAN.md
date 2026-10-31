@@ -119,11 +119,16 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 - `result_count` is the number of results **on this page**, not a total.
 
 **Errors**
-- Errors come back as HTTP 200 with an `Errors` array, and one response can hold several. Seen so far:
-  - 07: state requires additional search criteria
-  - 09: enumeration_type requires additional search criteria
-  - 10: address_purpose requires additional search criteria
-  - 13: cannot mix type 1 and type 2 search criteria
+- Errors come back as HTTP 200 with an `Errors` array, and one response can hold several. Each error has a `description`, the `field` it's about (the API's parameter name) and a `number`. Seen on Oct 30, 2026:
+  - 03 (`last_name`, etc.): "Wildcards require at least two leading characters"
+  - 05 (`last_name`, etc.): "Field contains special character(s) or wrong number of characters"
+  - 06 (`number`): "NPI must be 10 digits"
+  - 07 (`state`): "Field state requires additional search criteria"
+  - 09 (`enumeration_type`): "Enumeration_type requires additional search criteria"
+  - 10 (`address_purpose`): "Address_purpose requires additional search criteria"
+  - 13 (`generic`): "Cannot mix type 1 and type 2 search criteria"
+  - 14 (`taxonomy_description`): "No taxonomy codes found with entered description"
+  - 17 (`version`): "Unsupported Version"
 
 **Provider types**
 - `enumeration_type` NPI-1 is an individual (name in `first_name`, `last_name`, `middle_name`, `credential`). NPI-2 is an organization (name in `organization_name`).
@@ -197,11 +202,19 @@ Concerns:
 - **Page bounds:** `page` is clamped to 1–24 inside the service.
   - **Why:** `skip` can never go past 1,150, whatever the caller passes.
 - **Exact first name** is translated by `SearchCriteria::toQuery()`, not here (see step 2). The service sends whatever `toQuery()` returns, plus `version`, `limit` and `skip`.
-- **Timeouts:** 10 s timeout, retry twice on connection errors only. On failure, throw `NpiRegistryException` with a message safe to show the user, and log the details.
-  - **Why:** a slow government API mustn't hang the page, and users shouldn't see stack traces or raw API text they can't act on.
-- **API errors in a 200 response:** turn every entry in `Errors` into the exception's messages, keyed by field where the API gives one.
+- **Every failure becomes an `NpiRegistryException`** with a message that's safe to show the user and, for problems with the search, the errors per field. The details go to the log.
+  - **Why:** users shouldn't see stack traces or raw API text they can't act on, and someone looking into a problem needs the details.
+- **No response:** a 10-second timeout (`services.npi_registry.timeout`), and connection failures are tried 3 times in all, a short pause apart. Then: "The NPI Registry did not respond. Please try again in a moment." Logged as a warning.
+  - **Why:** a slow government API mustn't hang the page, and a brief network blip shouldn't fail a search.
+- **Busy (HTTP 429):** "The NPI Registry is busy right now. Please try again in a few minutes." Not retried; logged as a warning.
+- **Server error (other non-2xx):** "The NPI Registry is not available right now. Please try again later." Not retried; logged as an error with the status and body.
+  - **Why no retry for 429 or 5xx:** retrying only adds load to a server that's already struggling, and CMS limits queries per hour.
+  - **Why warning vs. error:** warnings for problems on CMS's side that usually pass on their own (no response, busy); errors for things someone should look at (a CMS server error, or our own bug).
+- **API errors in a 200 response:** each one goes on the field it's about, like a validation error, under the overall message "The NPI Registry could not run this search."
   - **Why:** the API reports errors with a success status, so checking the HTTP status alone would treat errors as "no results".
-- **Rate limiting:** an HTTP 429, or a rate-limit message, becomes a friendly "The NPI Registry is busy, try again in a few minutes."
+  - `generic` (error 13, mixing person and organization fields) goes under `search`, shown at the top of the form.
+  - Error 14 ("No taxonomy codes found") becomes "No specialty matches that description." It's the one our validation can't catch first, since the API checks the text against the official taxonomy list.
+  - An error on a parameter the user doesn't control (`version`, or anything else not in `SearchCriteria::FIELDS`) is our bug: the user gets "Something went wrong searching the NPI Registry. Please try again later." and the details are logged as an error.
 - **Malformed responses:** a missing `results` key is treated as no results, not a crash.
 - **Caching:** cache each `(criteria, page)` response for 1 hour.
   - **Why:** CMS limits queries per hour, and Previous, refresh, Back and expanding a provider (each of which re-renders the component) would otherwise repeat calls. The data is public and refreshed daily, so an hour-old copy is fine.
@@ -456,9 +469,8 @@ Concerns:
     - Filtering empty parts of an endpoint's location: they were already removed.
 - **Service** (`tests/Feature/NpiRegistryTest.php`):
   - Done: exactly `version`, the search fields, `limit=50` and `skip` are sent, and nothing else; `skip` is `(page - 1) × 50`; the page is clamped to 1–24 (0, negative, 25 and 1000); exact first name goes out as `use_first_name_alias=False`; results become `Provider` objects in CMS's order; only GET requests.
-  - Maps one or several `Errors` to the exception.
-  - A timeout or rate limit becomes a friendly exception.
-  - Responses are cached.
+  - Errors (`tests/Feature/NpiRegistryErrorsTest.php`). Done: several API errors on their fields; `generic` under `search`; error 14's plain message; an error on `version` as our problem, logged; no response twice then results (3 requests); no response three times; busy (429) and server error (500) not retried; no `results` key.
+  - Still to come: responses are cached.
 - **Provider:**
   - Individual and organization names. Done: middle name and credential ("DREW LEE TESTER, PharmD"), prefix only in the full name, the `"--"` suffix ignored, and an organization named by its organization name, not its authorized official.
   - Authorized official not used as the name.
