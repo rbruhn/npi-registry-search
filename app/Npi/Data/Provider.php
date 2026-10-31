@@ -10,6 +10,10 @@ readonly class Provider
         public string $type,
         public string $name,
         public string $fullName,
+        public ?Address $primaryAddress = null,
+        public ?Address $mailingAddress = null,
+        /** @var list<Address> */
+        public array $secondaryAddresses = [],
     ) {}
 
     /**
@@ -47,7 +51,33 @@ readonly class Provider
             type: $isOrganization ? 'Organization' : 'Individual',
             name: $name,
             fullName: $fullName,
+            primaryAddress: self::addressFor($result, 'LOCATION'),
+            mailingAddress: self::addressFor($result, 'MAILING'),
+            secondaryAddresses: array_values(array_map(
+                Address::fromApi(...),
+                array_filter($result['practiceLocations'] ?? [], is_array(...)),
+            )),
         );
+    }
+
+    /**
+     * Picks an address by its label, never by its position: the API documents
+     * the primary practice location as always first, but in about 7 in 10
+     * records the mailing address comes first (see PLAN.md). Only the
+     * addresses list is searched; practiceLocations are also labeled
+     * LOCATION, but they're the secondary locations.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    private static function addressFor(array $result, string $purpose): ?Address
+    {
+        foreach ($result['addresses'] ?? [] as $address) {
+            if (is_array($address) && ($address['address_purpose'] ?? null) === $purpose) {
+                return Address::fromApi($address);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -62,7 +92,7 @@ readonly class Provider
      * Any field may be missing, and the API fills some empty ones with the
      * placeholder "--". Both count as no value.
      */
-    private static function value(mixed $value): ?string
+    public static function value(mixed $value): ?string
     {
         if (! is_string($value)) {
             return null;

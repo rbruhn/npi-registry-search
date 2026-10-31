@@ -250,7 +250,10 @@ Concerns:
 - **Display name by type:** NPI-1 is "prefix first middle last suffix, credential" (the list shows it without the prefix). NPI-2 is `organization_name`. The authorized official is never shown as the provider's name, only as a labeled contact for organizations.
   - **Why:** organization records have no first or last name, but they do carry the official's name, which is easy to mistake for the provider's.
 - **Missing fields:** every field is optional in practice. Use null-safe defaults so one odd record can't break the list.
-- **Addresses:** keep the primary practice location, mailing address and every `practiceLocations` entry, each labeled.
+- **Addresses:** keep the primary practice location, mailing address and every `practiceLocations` entry, each as a small readonly `Address` object (`app/Npi/Data/Address.php`), so views read `$provider->primaryAddress->city` instead of nested arrays.
+  - **Picked by label, never by position:** the primary practice address is the `LOCATION` entry and the mailing address the `MAILING` entry of the record's `addresses` list (see API facts: the documented order is wrong for about 7 in 10 records).
+  - **Secondary locations come only from `practiceLocations`.** Those entries are also labeled `LOCATION` (seen in George Armet's record, primary in Madison, secondary in Tallahassee), so the primary must be looked up in `addresses` only; otherwise a secondary location could be shown as the primary.
+  - A record with no addresses gives no primary or mailing address and no secondary list, rather than an error.
 - **Match note:** the list always shows the primary practice address. `matchedElsewhere(SearchCriteria $c)` returns the other address that matched the search, or null, for a note under it ("Matched on mailing address: Tallahassee, FL"):
   - No city, state or ZIP searched: null.
   - The primary practice address matches the city, state and ZIP searched: null.
@@ -417,7 +420,7 @@ Concerns:
   - `"--"` placeholders treated as empty.
   - Status, sex and type codes become labels.
   - Match-note rules for each address type, including no note when the primary practice address matched.
-  - Addresses picked by `address_purpose` when MAILING comes first in the array.
+  - Addresses picked by `address_purpose`. Done: mailing listed first (Rita Abarbanel), practice listed first (George Abdo), secondary only from `practiceLocations` (George Armet), none when the list is empty, and a record with no addresses at all.
   - Primary taxonomy fallback.
   - ZIP formatting.
   - Missing fields.
