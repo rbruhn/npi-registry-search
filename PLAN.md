@@ -73,9 +73,9 @@ The spec allows either. I first planned Load more (append the next 50 rows), the
 The spec allows a modal, a back button, split view, or another solution, and lets us either format the details ourselves or use `https://npiregistry.cms.hhs.gov/provider-view/{npi}`.
 
 - **Why not embed the official page:** CMS sends `X-Frame-Options: SAMEORIGIN`, so browsers refuse to show it inside another site. "Using the URL" can only mean sending the user off to the CMS site, which is the weakest way to "return to the search results easily". We still link to it, opening in a new tab.
-- **Why format it ourselves at no extra cost:** every search result already contains the provider's whole record (all addresses, taxonomies, identifiers, endpoints, other names). The details are already in the cached page, so expanding a row makes no request to CMS.
+- **Why format it ourselves at no extra cost:** every search result already contains the provider's whole record (all addresses, taxonomies, other names, endpoints). The details are already in the cached page, so expanding a row makes no request to CMS.
 - **Why expandable rows over the alternatives:**
-  - **Modal:** the details are long (several addresses, taxonomy table, endpoints, identifiers), which makes a cramped scrolling box, especially on a phone.
+  - **Modal:** the details are long (several addresses, taxonomy table, other names, endpoints), which makes a cramped scrolling box, especially on a phone.
   - **Separate page:** going back re-renders the results, and the "Back to results" link lands at the top of the results rather than on the row.
   - **Split view:** has to collapse to one column on a phone anyway, and is the most work.
   - **Expandable row:** the details open where the user clicked, closing them leaves the user exactly where they were, several providers can be open side by side to compare, and on phones it's a card that expands.
@@ -98,13 +98,13 @@ The spec allows a modal, a back button, split view, or another solution, and let
     - The site is a single-page app: the browser loads `/search` once, and its JavaScript does the rest. It has two URLs, but `/results` is never requested from the server. The network log shows only `GET /search`, then a `POST /RegistryBack/search` for the search and another for the More click, while the JavaScript changes the address bar to `/results` itself.
     - The `/results` URL carries no criteria or page. Loading it directly (refresh, bookmark, or a shared link) redirects to `/search` with an empty form, so the search is lost.
     - We page from a server-side page number (no repeat), offer Previous, and keep the criteria and page in the URL.
-- **Provider page** (`/provider-view/{npi}`; checked 1215115373, an organization, and 1104241314, an individual):
-  - Header: name with prefix ("Mr. OSITA ABANAH"). Sex for individuals; "Organization Subpart" for organizations.
+- **Provider page** (`/provider-view/{npi}`; checked one organization and one individual):
+  - Header: name with prefix (e.g. "Mr." before an individual's name). Sex for individuals; "Organization Subpart" for organizations.
   - Summary: NPI, Last Updated, Certification Date.
   - Details: Enumeration Date, NPI Type, Sole Proprietor (individuals), Status.
   - Authorized Official (organizations): name, title, phone.
   - Mailing Address and Primary Practice Address, each with phone, fax and a "View Map" link, then Secondary Practice Address(es).
-  - Health Information Exchange (endpoints table), Other Identifiers, and Taxonomy (primary yes/no, code + description, state, license number).
+  - Health Information Exchange (endpoints table), Other Identifiers (always empty, see API facts), and Taxonomy (primary yes/no, code + description, state, license number).
   - The same "not licensed or credentialed" note.
   - Empty sections are shown as blank tables. We hide them instead.
   - The page can't be embedded in another site (`X-Frame-Options: SAMEORIGIN`).
@@ -140,7 +140,20 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 **Addresses**
 - Each result's `addresses` holds the primary practice location (`address_purpose` LOCATION) and the mailing address (MAILING). Every other practice location is in `practiceLocations`.
-  - The docs say the primary practice location is always first, but it isn't. NPI 1467662064 (Rita Abarbanel) lists MAILING first. **Why it matters:** the code picks addresses by `address_purpose`, never by position.
+  - The API page's description of the JSON response says the first entry in the `addresses` array is always the primary practice location. In the actual JSON it usually isn't. The search results and the data are correct (every address is labeled with its `address_purpose`); only that sentence about the order is wrong. A Tallahassee pharmacist's record lists MAILING first, and it's the common case, not a rare one. Counted on Oct 30, 2026 across 884 records from five searches (up to 200 each):
+
+    | Search | Records | MAILING first | LOCATION first |
+    |---|---|---|---|
+    | Pharmacists, Tallahassee FL | 200 | 161 (81%) | 39 |
+    | Hospice, Texas | 200 | 145 (73%) | 55 |
+    | Last name Smith, New York | 200 | 137 (69%) | 63 |
+    | Walgreen* organizations, California | 200 | 144 (72%) | 56 |
+    | Physicians, ZIP 10001 | 84 | 44 (52%) | 40 |
+    | **Total** | **884** | **631 (71%)** | **253** |
+
+    **The search doesn't cause it.** A natural guess is that the API lists the address that matched first. It doesn't: Tallahassee pharmacists come back 161 / 162 / 160 mailing-first with no `address_purpose`, with `PRIMARY` and with `MAILING`; a search with no address fields at all (John Smith) is still 154 of 200 mailing-first; and Walgreen* nationwide, also with no address fields, goes the other way (149 of 200 practice-first). The order belongs to each provider's record, not to the search.
+
+    The order is mixed in every search, for individuals and organizations alike, so neither "the first one" nor "the second one" is reliable. Code that trusted the documented order would show the mailing address as the practice address for about 7 in 10 providers. **Why it matters:** the code picks addresses by `address_purpose`, never by position.
   - Example of the matched-address problem: that same provider came back in a Tallahassee search because her **mailing** address is in Tallahassee. Her primary practice address is in Crawfordville, which is all the official site shows in its results table.
 - Without `address_purpose`, city/state/ZIP match the mailing address **or any** practice location. In one search of Tallahassee pharmacists with `SECONDARY`, all 11 results matched only on a secondary location.
 - `address_purpose` values: `LOCATION` (any practice location), `PRIMARY`, `SECONDARY`, `MAILING`.
@@ -155,6 +168,9 @@ Source: https://npiregistry.cms.hhs.gov/api-page, plus live calls on Oct 30, 202
 
 **Data**
 - Each search result is the provider's complete record: `basic`, `addresses`, `practiceLocations`, `taxonomies` (with `code`, `desc`, `state`, `license`, `primary`), `identifiers`, `other_names`, `endpoints`.
+- **`identifiers` is always empty.** Checked Oct 30, 2026 across 2,069 records from ten searches (individuals and organizations, several states): not one had any. CMS appears to no longer publish them; the official provider page still shows an empty "Other Identifiers" table.
+- **The primary taxonomy isn't always listed first.** In 28 of 113 Florida hospital records with taxonomies, the one flagged `primary: true` came later. Like addresses, it has to be picked by its flag, not its position.
+- **Endpoints** are the provider's electronic addresses for receiving patient records from other healthcare organizations: a Direct secure-messaging address (like secure email between providers), a FHIR URL (the provider's own health-records API), or other exchange URLs. The official page shows them under "Health Information Exchange". Each has a type and its description, the address, an optional description, a use (`DIRECT`, `HIE`, `OTHER` with its own description), a content type (`CSV`, `OTHER` with its own description), an affiliation flag `Y`/`N` with an optional network name, and its own postal address. Fields are often missing, and descriptions are sometimes empty strings.
 - Individual `basic` fields include `name_prefix`, `name_suffix`, `credential`, `sex`, `sole_proprietor`, `enumeration_date`, `last_updated`, `status` ("A" for active). Organizations add `organizational_subpart` and the `authorized_official_*` fields.
 - Empty values sometimes come back as the placeholder `"--"` (e.g. `name_suffix: "--"`). Fields with no value at all are simply missing (e.g. no `certification_date`).
 - The data is refreshed daily.
@@ -232,22 +248,45 @@ The values always come back in `FIELDS` order, whatever order the input used.
 
 Concerns:
 - **Placeholder values:** `"--"` is treated as empty everywhere.
-  - **Why:** otherwise names would show as "Osita Abanah --".
-- **Codes to labels:** `status` "A" becomes "Active", `sex` "M"/"F" becomes "Male"/"Female", and the enumeration type becomes "Individual" or "Organization".
+  - **Why:** otherwise a name would show with a trailing "--", as in "JOHN SAMPLE --".
+- **Codes to labels:** `status` "A" becomes "Active", `sex` "M"/"F" becomes "Male"/"Female", sole proprietor and organization subpart "YES"/"NO" become "Yes"/"No", and the enumeration type becomes "Individual" or "Organization".
+  - **An unknown code is shown as CMS sent it** (a status of "D", a sex of "X"), rather than guessed at.
+  - Sex and sole proprietor only apply to individuals; organization subpart and the authorized official only to organizations.
+- **Dates are shown as CMS gives them** (`2014-02-25`), the same format as the official provider page.
+- **Authorized official** (organizations): "prefix first middle last suffix, credential", title and phone, with the phone formatted like address phones. Shown as the organization's contact, never as the provider's name.
 - **Display name by type:** NPI-1 is "prefix first middle last suffix, credential" (the list shows it without the prefix). NPI-2 is `organization_name`. The authorized official is never shown as the provider's name, only as a labeled contact for organizations.
   - **Why:** organization records have no first or last name, but they do carry the official's name, which is easy to mistake for the provider's.
 - **Missing fields:** every field is optional in practice. Use null-safe defaults so one odd record can't break the list.
-- **Addresses:** keep the primary practice location, mailing address and every `practiceLocations` entry, each labeled.
-- **Match note:** the list always shows the primary practice address. `matchedElsewhere(SearchCriteria $c)` returns the other address that matched the search, or null, for a note under it ("Matched on mailing address: Tallahassee, FL"):
-  - No city, state or ZIP searched: null.
-  - The primary practice address matches the city, state and ZIP searched: null.
-  - Otherwise, the first match by the chosen address type:
-    - Secondary: the first secondary location that matches.
+- **Addresses:** keep the primary practice location, mailing address and every `practiceLocations` entry, each as a small readonly `Address` object (`app/Npi/Data/Address.php`), so views read `$provider->primaryAddress->city` instead of nested arrays.
+  - **Picked by label, never by position:** the primary practice address is the `LOCATION` entry and the mailing address the `MAILING` entry of the record's `addresses` list (see API facts: the documented order is wrong for about 7 in 10 records).
+  - **Secondary locations come only from `practiceLocations`.** Those entries are also labeled `LOCATION` (seen in a pharmacist's record with the primary in Madison and a secondary location in Tallahassee), so the primary must be looked up in `addresses` only; otherwise a secondary location could be shown as the primary.
+  - A record with no addresses gives no primary or mailing address and no secondary list, rather than an error.
+- **Match note:** the list always shows the primary practice address. `matchNote(SearchCriteria $criteria)` returns a sentence for a smaller line under it, such as "Matched on mailing address: TALLAHASSEE, FL 32312-0001", or null for no line.
+  - **It only explains results; it doesn't change the search.** CMS decides which providers match; the note compares the search with each result's addresses afterwards.
+  - **No note** when the search had no city, state or ZIP; when the primary practice address matches them; when the user chose Address type "Primary practice location" (CMS only returned providers whose primary address fits, so there's never another address to point to); or when no single address matches every searched field.
+  - **Otherwise, the first match by the chosen address type:**
     - Mailing: the mailing address.
-    - Any or Any practice location: the first secondary location that matches, then (for Any only) the mailing address.
-  - **Why:** the search may have matched a secondary or mailing address. The official site always shows the primary practice address, which is correct, but then nothing in the row shows why the provider matched (a Tallahassee search shows an address in Crawfordville). Keeping the column as the primary practice address keeps its header true, and the note explains the match.
-- **Primary taxonomy:** the one with `primary: true`, falling back to the first.
-- **Formatting:** a 9-digit ZIP is shown as `32304-1669`.
+    - Secondary or Any practice location: the first secondary location that matches.
+    - Any: the first secondary location that matches, then the mailing address. **Why secondary first:** a place where the provider works says more than where they get mail.
+  - **How fields are compared, the way the API matches them:** city ignoring case, with a trailing `*` matching the start (`tall*`); state exactly; ZIP by its first digits, so a 5-digit ZIP or `3231*` matches a ZIP+4.
+  - **Every searched field must match the same address.** City Tallahassee with ZIP 32327 fits a mailing address in Tallahassee by city and a primary address in Crawfordville by ZIP, but neither on both, so there's no note. **Why:** better no note than a wrong one.
+  - **Why a sentence, not an address:** the earlier plan had `matchedElsewhere()` return the address. Returning the finished sentence lets the view just print it, and lets the tests check the exact wording.
+  - **Why the note at all:** the search may have matched a secondary or mailing address. The official site always shows the primary practice address, which is correct, but then nothing in the row shows why the provider matched (a Tallahassee search shows an address in Crawfordville). Keeping the column as the primary practice address keeps its header true, and the note explains the match.
+- **Taxonomies:** all of them, in the order CMS gives them, each with code, description, state, license and whether it's primary, like the official page's table.
+  - **Primary taxonomy** (for the results table): the one flagged `primary: true`, which isn't always first; if none is flagged, the first.
+- **Other names:** an organization's "Doing Business As" and "Other Name" entries, and an individual's former names built like their full name ("Mrs. MARY FORMER OLDNAME, R.PH.").
+- **Identifiers are left out.** None appeared in 2,069 real records, so there's nothing to show, and building it would mean guessing a structure we can't check.
+- **Endpoints** (the details panel's "Health information exchange" table):
+  - The type, use and content type are shown in words ("Direct Messaging Address", "Health Information Exchange (HIE)"). When the use or content type is just "Other", its specific description is shown instead, since a bare "Other" says nothing.
+  - Affiliation shows the network's name when there is one, "Yes" when there isn't, and "No" when not affiliated, rather than a bare Y or N.
+  - Missing fields and empty-string descriptions both count as no value.
+  - **Why keep it:** BetterRX connects hospices, pharmacies and prescribers, so how a provider receives records electronically may matter to its users. The class is still called `Endpoint`, after CMS's field, with a comment that it's the provider's address, not an API of this app.
+- **Formatting** (`Address`):
+  - A 9-digit ZIP is shown as `32304-1669`; anything else (a 5-digit ZIP, a foreign postal code like `M5V 2T6`) is kept as given.
+  - One display line, `CRAWFORDVILLE, FL 32327-0706`, for the list and the details.
+  - Phone and fax: exactly 10 digits, however punctuated (`8502221963`, `(850) 222-1964`), become `850-222-1963`. Anything else, such as an international number, is kept as given rather than guessed at.
+  - **Country only outside the U.S.,** like a mailing label. We don't search by country, but a provider can still have a foreign address (the API returns them for `country_code=CA`).
+  - **Map link to Google Maps,** opening in a new tab. The official provider page's "View Map" also goes to Google Maps, after a "you are leaving this site" dialog; ours opens in a new tab, like our other outside links, so no dialog is needed.
 
 ### 4. Search validation (`SearchCriteria::rules()`, used by both pages)
 
@@ -351,7 +390,7 @@ Concerns:
   - Authorized official (organizations): name, title, phone, labeled as the organization's contact.
   - Addresses: primary practice location, mailing, and every secondary location, each with phone, fax and a map link. The address that matched the search is marked.
   - Taxonomies: primary yes/no, code and description, state, license number.
-  - Other names, other identifiers, and endpoints (Health Information Exchange).
+  - Other names, and endpoints (Health Information Exchange). No identifiers table: the API never fills it.
   - Empty sections are hidden.
     - **Why:** the official page shows blank tables, which is noise.
   - The CMS note that an NPI doesn't mean the provider is licensed or credentialed.
@@ -366,11 +405,16 @@ Concerns:
 
 ## Testing (Pest)
 
-- `Http::preventStrayRequests()` everywhere, and `Http::fake()` with fixture JSON captured from the real API: an individual, an organization, a secondary-location match, and an error response.
-  - **Why:** tests are fast, repeatable, and don't use up the CMS rate limit. Fixtures from real responses keep the fakes honest.
+- `Http::preventStrayRequests()` everywhere, and `Http::fake()` with fixture JSON: an individual, an organization, a secondary-location match, and an error response.
+  - **Why:** tests are fast, repeatable, and don't use up the CMS rate limit.
+- **Fixtures have the real API's structure but fake people** (`tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json`). It was made from a real page of results (Tallahassee pharmacists, Oct 30, 2026) by replacing every name, organization name, street address, phone and fax, license number, the last 4 digits of each ZIP+4, and every NPI. Everything else is exactly as CMS sent it: every field, the address order, the `"--"` placeholders, `practiceLocations` labeled `LOCATION`, missing fields, codes, dates, credentials, taxonomies, cities, states and 5-digit ZIPs.
+  - **Why fake people:** NPI data is public, but many individual providers are sole proprietors whose mailing address may be their home. Copying real names, addresses and phone numbers into a repo shared with others isn't needed to test the code, so the tests don't. Real structure keeps the fakes honest: the quirks the tests rely on are the API's, not invented ones.
+  - **Fake NPIs start with 9.** Real NPIs start with 1 or 2, so a fake one can never point to a real provider.
+  - The only test that sees real data is the opt-in live test, which calls the API and stores nothing.
 - **How the tests are organized:**
   - `tests/Unit/SearchCriteriaTest.php`: what `fromArray()` does to raw input. Plain unit tests, since `SearchCriteria` needs nothing from Laravel there.
   - `tests/Feature/SearchCriteriaRulesTest.php`: the validation rules. Feature tests, because Laravel's validator needs the app booted. A helper, `errorsFor($input)`, runs input through `fromArray()` and then `rules()`, the same order the pages use.
+  - `tests/Unit/ProviderTest.php`: `Provider::fromApi()` on fixture records. The helper `npiFixtureRecord($npi)` in `tests/Pest.php` pulls one provider's raw record from a saved API page in `tests/Fixtures/npi/`, so tests use what CMS actually sends rather than hand-made arrays.
   - **Pest datasets** run one test against a list of inputs, each with a readable name ("script tag", "apostrophe"). Every rule is tested from both sides: values that must be rejected (hostile and malformed input) and real values that must be accepted (O'Brien, CVS/pharmacy, ZIP+4 with a dash), so the rules can't drift too loose or too strict.
 - **SearchCriteria (`fromArray()`):**
   - Ignores unknown keys, including `limit`, `skip` and `pretty`.
@@ -391,6 +435,23 @@ Concerns:
   - **Accepted survivors:** removing or moving the `npi-search:` prefix in `cacheKey()`. The prefix only makes this app's keys easy to spot in the cache; Laravel's own cache prefix keeps apps apart (Redis is shared between sites here). Testing the exact key text would pin an implementation detail without protecting any behavior.
   - The `FIELDS` and `SEARCHABLE_FIELDS` lists show as "uncovered": PHP evaluates constants when the class loads, so coverage can't attribute them to a test. They're tested in practice; removing a field breaks several tests.
   - Every other mutation of `SearchCriteria` was caught.
+- **Mutation testing on Provider, Address and Endpoint** (Oct 30, 2026):
+  - The first run left 44 mutations uncaught. About half were real gaps, now covered by tests:
+    - a name suffix ("CHRIS ALAN PLACEHOLDER Jr., PharmD");
+    - the state in the match note (a primary address in Georgia, a mailing address in Florida) and a full 9-digit ZIP search;
+    - sex `F` as "Female";
+    - an odd record: a name given as a list, stray spaces, non-object entries in the lists with good entries after them, a former name with only a credential, and an organization that names no official;
+    - addresses with only some parts (only a second street line, no city, only a city) and the country in a foreign address's map link;
+    - endpoint fallbacks: a "use" of Other with its own description, codes without descriptions, and no address.
+  - Three constructor defaults that `fromApi()` always overrides were removed (`Taxonomy` and `Address` values are now required), which made the code simpler and removed their mutants.
+  - **Accepted survivors (16)**, none of which can change what a user sees:
+    - `(string)` casts before text functions: the result is the same without them, and they're kept to avoid PHP 8.5 deprecation warnings on a missing value.
+    - Defaults for data CMS always sends: an organization name, the NPI number, a taxonomy's `primary` key.
+    - The suffix in former names and in the authorized official's name: no real response we checked had either, so there's no honest example to test with.
+    - Comparing the whole search instead of only its address fields in the match note: the other fields have no address to compare, so the result is the same.
+    - Uppercasing a stored city before comparing: CMS stores cities in capitals.
+    - An endpoint's content-type description versus its code: in real data they're the same text (`CSV`), and "Other" is replaced by its specific description.
+    - Filtering empty parts of an endpoint's location: they were already removed.
 - **Service:**
   - Maps results.
   - `skip` is `(page - 1) × 50`, and the page is clamped to 1–24.
@@ -398,14 +459,14 @@ Concerns:
   - A timeout or rate limit becomes a friendly exception.
   - Responses are cached.
 - **Provider:**
-  - Individual and organization names.
+  - Individual and organization names. Done: middle name and credential ("DREW LEE TESTER, PharmD"), prefix only in the full name, the `"--"` suffix ignored, and an organization named by its organization name, not its authorized official.
   - Authorized official not used as the name.
   - `"--"` placeholders treated as empty.
-  - Status, sex and type codes become labels.
-  - Match-note rules for each address type, including no note when the primary practice address matched.
-  - Addresses picked by `address_purpose` when MAILING comes first in the array.
-  - Primary taxonomy fallback.
-  - ZIP formatting.
+  - Details fields (`tests/Unit/ProviderDetailsTest.php`). Done: codes as words, dates as given, certification date when present, organization subpart and authorized official, and unknown codes kept as given.
+  - Match note (`tests/Unit/ProviderMatchNoteTest.php`). Done: mailing match, no note when the primary matched or no address was searched, secondary preferred over mailing, each address type, city case and wildcard, ZIP by first digits, and every field on the same address.
+  - Addresses picked by `address_purpose`. Done: mailing listed first, practice listed first, secondary only from `practiceLocations`, none when the list is empty, and a record with no addresses at all.
+  - Lists (`tests/Unit/ProviderListsTest.php`, using the hand-made fake `sample-hospice-with-lists.json` with real field names). Done: primary taxonomy by its flag when listed second, all taxonomies in CMS order, fallback to the first, none at all; organization other names and an individual's former name; a full endpoint and a sparse one with missing and empty fields; no other names or endpoints.
+  - Address formatting (`tests/Unit/AddressTest.php`). Done: ZIP+4 dash, the display line, phone and fax dashes, no fax, the Google Maps link, a 5-digit ZIP, and a foreign address.
   - Missing fields.
 - **Validation rules:**
   - Done: hostile values rejected in all four name and city fields; real names and places accepted; NPI exactly 10 digits; ZIP shapes, including wildcards and ZIP+4 with a dash; state, provider type and address type only from the config lists (every state checked).

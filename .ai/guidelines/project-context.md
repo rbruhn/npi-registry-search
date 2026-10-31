@@ -22,7 +22,8 @@ A Laravel 13 + Livewire 4 app that searches the CMS NPI Registry API (`https://n
 - NPI data is public, which is why search criteria may go in URLs. Never put patient data (PHI) in a URL.
 
 ## Tests
-- Pest. `Http::preventStrayRequests()` in every test; fake CMS with fixture JSON from real responses in `tests/Fixtures/npi/`.
+- Pest. `Http::preventStrayRequests()` in every test; fake CMS with fixture JSON in `tests/Fixtures/npi/`.
+- Fixtures have the real API's structure but fake people: never put a real provider's name, address, phone, license or NPI in a fixture, test or doc. To capture a new API shape, take a real response and replace those values (fake NPIs start with 9, which no real NPI does; phones use 555-01xx), keeping every field, the order and the quirks exactly as CMS sent them.
 - Prefer feature tests that describe behavior: drive the pages with `Livewire::test()` and fake only the HTTP boundary with `Http::fake()`. Never mock `NpiRegistry`, `SearchCriteria` or `Provider` in page tests; the real code path must run.
 - Write the failing test first, confirm it fails for the right reason, then write the code.
 - While working, run the narrowest test (`php artisan test --filter=...`). Run the full suite before every commit.

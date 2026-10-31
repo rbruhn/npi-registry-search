@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 /**
  * TEMPORARY: sample data for the front-end prototype.
  *
- * Reads one saved page of real NPI Registry results and maps each record to the
+ * Reads one saved page of NPI Registry results (real structure, fake people) and maps each record to the
  * plain object the Blade components display. The test-first build replaces this
  * with the Provider value object and the NpiRegistry service; delete this class then.
  */
@@ -18,7 +18,7 @@ class PrototypeProviders
      */
     public static function page(?string $city = null): array
     {
-        $json = json_decode(file_get_contents(base_path('tests/Fixtures/npi/tallahassee-pharmacists-page-1.json')), true);
+        $json = json_decode(file_get_contents(base_path('tests/Fixtures/npi/tallahassee-pharmacists-anonymized.json')), true);
 
         return array_map(fn (array $result) => self::map($result, $city), $json['results'] ?? []);
     }

@@ -1,0 +1,2902 @@
+{
+  "result_count": 50,
+  "results": [
+    {
+      "addresses": [
+        {
+          "address_1": "110 EXAMPLE AVE",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "32304",
+          "state": "FL",
+          "telephone_number": "850-555-0101"
+        },
+        {
+          "address_1": "120 TEST RD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "32304",
+          "state": "FL",
+          "telephone_number": "850-555-0102"
+        }
+      ],
+      "basic": {
+        "enumeration_date": "2014-02-25",
+        "first_name": "JOHN",
+        "last_name": "SAMPLE",
+        "last_updated": "2014-02-25",
+        "name_prefix": "Mr.",
+        "name_suffix": "--",
+        "sex": "M",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1393343642000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1393343642000",
+      "number": "9000000001",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00001",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "130 DEMO BLVD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0104",
+          "postal_code": "323120001",
+          "state": "FL",
+          "telephone_number": "850-555-0103"
+        },
+        {
+          "address_1": "140 MOCK LN",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "CRAWFORDVILLE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0106",
+          "postal_code": "323270002",
+          "state": "FL",
+          "telephone_number": "850-555-0105"
+        }
+      ],
+      "basic": {
+        "enumeration_date": "2007-05-23",
+        "first_name": "MARY",
+        "last_name": "EXAMPLE",
+        "last_updated": "2007-07-08",
+        "middle_name": "JO",
+        "name_prefix": "Mrs.",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1179935754000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1183947785000",
+      "number": "9000000002",
+      "other_names": [
+        {
+          "code": "1",
+          "credential": "R.PH.",
+          "first_name": "MARY",
+          "last_name": "OLDNAME",
+          "middle_name": "FORMER",
+          "prefix": "Mrs.",
+          "suffix": "--",
+          "type": "Former Name"
+        }
+      ],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00002",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "150 FICTION CT",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323040003",
+          "state": "FL",
+          "telephone_number": "850-555-0107"
+        },
+        {
+          "address_1": "160 PRETEND WAY",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323040004",
+          "state": "FL",
+          "telephone_number": "850-555-0108"
+        }
+      ],
+      "basic": {
+        "certification_date": "2021-06-01",
+        "enumeration_date": "2021-06-01",
+        "first_name": "BLAIR",
+        "last_name": "EXAMPLEFORD",
+        "last_updated": "2021-06-01",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1622570843000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1622570843000",
+      "number": "9000000006",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00003",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "170 SAMPLE ST",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323040005",
+          "state": "FL",
+          "telephone_number": "850-555-0109"
+        },
+        {
+          "address_1": "180 EXAMPLE AVE",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323030006",
+          "state": "FL",
+          "telephone_number": "321-555-0110"
+        }
+      ],
+      "basic": {
+        "certification_date": "2020-11-30",
+        "credential": "PharmD",
+        "enumeration_date": "2020-11-30",
+        "first_name": "DREW",
+        "last_name": "TESTER",
+        "last_updated": "2020-11-30",
+        "middle_name": "LEE",
+        "name_prefix": "Dr.",
+        "sex": "M",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1606794321000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1606794321000",
+      "number": "9000000003",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00004",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "190 TEST RD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0112",
+          "postal_code": "323030007",
+          "state": "FL",
+          "telephone_number": "850-555-0111"
+        },
+        {
+          "address_1": "200 DEMO BLVD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0114",
+          "postal_code": "323030008",
+          "state": "FL",
+          "telephone_number": "850-555-0113"
+        }
+      ],
+      "basic": {
+        "credential": "Pharm.D.",
+        "enumeration_date": "2011-12-20",
+        "first_name": "CAMERON",
+        "last_name": "TESTWELL",
+        "last_updated": "2011-12-20",
+        "name_prefix": "Dr.",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1324405072000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1324405072000",
+      "number": "9000000007",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00005",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "210 MOCK LN",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0116",
+          "postal_code": "323030009",
+          "state": "FL",
+          "telephone_number": "850-555-0115"
+        },
+        {
+          "address_1": "220 FICTION CT",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0118",
+          "postal_code": "323030010",
+          "state": "FL",
+          "telephone_number": "850-555-0117"
+        }
+      ],
+      "basic": {
+        "certification_date": "2020-11-27",
+        "credential": "PharmD",
+        "enumeration_date": "2020-12-02",
+        "first_name": "DANA",
+        "last_name": "DEMOSKI",
+        "last_updated": "2020-12-02",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1606920464000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1606920464000",
+      "number": "9000000008",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00006",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "230 PRETEND WAY",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010011",
+          "state": "FL",
+          "telephone_number": "850-555-0120"
+        },
+        {
+          "address_1": "240 SAMPLE ST",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010012",
+          "state": "FL",
+          "telephone_number": "850-555-0121"
+        }
+      ],
+      "basic": {
+        "authorized_official_credential": "Pharm.D",
+        "authorized_official_first_name": "ALEX",
+        "authorized_official_last_name": "OFFICIAL",
+        "authorized_official_middle_name": "JORDAN",
+        "authorized_official_name_prefix": "Dr.",
+        "authorized_official_telephone_number": "8505550119",
+        "authorized_official_title_or_position": "Director",
+        "enumeration_date": "2019-04-04",
+        "last_updated": "2019-06-11",
+        "organization_name": "SAMPLE HEALTH PHARMACY LLC",
+        "organizational_subpart": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1554353400000",
+      "endpoints": [],
+      "enumeration_type": "NPI-2",
+      "identifiers": [],
+      "last_updated_epoch": "1560275740000",
+      "number": "9000000005",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "1835P0018X",
+          "desc": "Pharmacist, Pharmacist Clinician (PhC)/ Clinical Pharmacy Specialist",
+          "license": null,
+          "primary": true,
+          "state": null,
+          "taxonomy_group": "193200000X - Multi-Specialty Group"
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "250 EXAMPLE AVE",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323050013",
+          "state": "FL",
+          "telephone_number": "850-555-0122"
+        },
+        {
+          "address_1": "260 TEST RD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323050014",
+          "state": "FL",
+          "telephone_number": "850-555-0123"
+        }
+      ],
+      "basic": {
+        "certification_date": "2024-01-08",
+        "enumeration_date": "2024-01-08",
+        "first_name": "ELLIS",
+        "last_name": "MOCKLEY",
+        "last_updated": "2024-01-08",
+        "middle_name": "INDY",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1704733202000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1704733202000",
+      "number": "9000000009",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00007",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "270 DEMO BLVD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323080015",
+          "state": "FL",
+          "telephone_number": "850-555-0124"
+        },
+        {
+          "address_1": "280 MOCK LN",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323080016",
+          "state": "FL",
+          "telephone_number": "850-555-0125"
+        }
+      ],
+      "basic": {
+        "certification_date": "2021-02-15",
+        "credential": "Rph",
+        "enumeration_date": "2021-02-15",
+        "first_name": "FINLEY",
+        "last_name": "FICTIONS",
+        "last_updated": "2021-02-15",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1613424399000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1613424399000",
+      "number": "9000000010",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00008",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "290 FICTION CT",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010017",
+          "state": "FL"
+        },
+        {
+          "address_1": "300 PRETEND WAY",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010018",
+          "state": "FL",
+          "telephone_number": "850-555-0126"
+        }
+      ],
+      "basic": {
+        "credential": "RPH",
+        "enumeration_date": "2017-03-09",
+        "first_name": "GRAY",
+        "last_name": "PRETENDER",
+        "last_updated": "2017-03-09",
+        "name_prefix": "--",
+        "name_suffix": "--",
+        "sex": "M",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1489070359000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1489070359000",
+      "number": "9000000011",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00009",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "310 SAMPLE ST",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010019",
+          "state": "FL",
+          "telephone_number": "305-555-0127"
+        },
+        {
+          "address_1": "320 EXAMPLE AVE",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323080020",
+          "state": "FL",
+          "telephone_number": "850-555-0128"
+        }
+      ],
+      "basic": {
+        "credential": "PharmD",
+        "enumeration_date": "2012-07-23",
+        "first_name": "HARPER",
+        "last_name": "STANDISH",
+        "last_updated": "2012-07-23",
+        "middle_name": "JESSE",
+        "name_prefix": "Dr.",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1343054466000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1343054466000",
+      "number": "9000000012",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00010",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        },
+        {
+          "code": "1835P0018X",
+          "desc": "Pharmacist, Pharmacist Clinician (PhC)/ Clinical Pharmacy Specialist",
+          "license": "TEST00011",
+          "primary": false,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "330 TEST RD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323030021",
+          "state": "FL"
+        },
+        {
+          "address_1": "340 DEMO BLVD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323030022",
+          "state": "FL",
+          "telephone_number": "850-555-0129"
+        }
+      ],
+      "basic": {
+        "certification_date": "2020-09-07",
+        "enumeration_date": "2020-09-07",
+        "first_name": "INDY",
+        "last_name": "DUMMONT",
+        "last_updated": "2020-09-07",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1599498110000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1599498110000",
+      "number": "9000000013",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00012",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "350 MOCK LN",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010023",
+          "state": "FL"
+        },
+        {
+          "address_1": "360 FICTION CT",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0131",
+          "postal_code": "323010024",
+          "state": "FL",
+          "telephone_number": "850-555-0130"
+        }
+      ],
+      "basic": {
+        "enumeration_date": "2011-08-17",
+        "first_name": "JESSE",
+        "last_name": "PLACEWELL",
+        "last_updated": "2011-08-17",
+        "middle_name": "DANA",
+        "name_prefix": "Dr.",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1313611913000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1313611913000",
+      "number": "9000000014",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00013",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "370 PRETEND WAY",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323090025",
+          "state": "FL"
+        },
+        {
+          "address_1": "380 SAMPLE ST",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323090026",
+          "state": "FL",
+          "telephone_number": "850-555-0132"
+        }
+      ],
+      "basic": {
+        "credential": "Pharm.D.",
+        "enumeration_date": "2017-07-14",
+        "first_name": "KENDALL",
+        "last_name": "SAMPLEMAN",
+        "last_updated": "2017-07-14",
+        "middle_name": "KENDALL",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1500039610000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1500039610000",
+      "number": "9000000015",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00014",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "390 EXAMPLE AVE",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010027",
+          "state": "FL"
+        },
+        {
+          "address_1": "400 TEST RD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0134",
+          "postal_code": "323010028",
+          "state": "FL",
+          "telephone_number": "850-555-0133"
+        }
+      ],
+      "basic": {
+        "credential": "RPH",
+        "enumeration_date": "2012-01-01",
+        "first_name": "LANE",
+        "last_name": "EXAMPLEFORD",
+        "last_updated": "2012-01-01",
+        "middle_name": "REESE",
+        "name_prefix": "--",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1325444271000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1325444271000",
+      "number": "9000000016",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00015",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "410 DEMO BLVD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323110029",
+          "state": "FL",
+          "telephone_number": "850-555-0135"
+        },
+        {
+          "address_1": "420 MOCK LN",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0137",
+          "postal_code": "323040030",
+          "state": "FL",
+          "telephone_number": "850-555-0136"
+        }
+      ],
+      "basic": {
+        "certification_date": "2020-10-31",
+        "credential": "PharmD",
+        "enumeration_date": "2020-10-31",
+        "first_name": "MORGAN",
+        "last_name": "TESTWELL",
+        "last_updated": "2020-10-31",
+        "middle_name": "ELLIS",
+        "name_prefix": "Dr.",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1604173925000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1604173925000",
+      "number": "9000000017",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00016",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "430 FICTION CT",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010031",
+          "state": "FL",
+          "telephone_number": "850-555-0138"
+        },
+        {
+          "address_1": "440 PRETEND WAY",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "MADISON",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323400032",
+          "state": "FL",
+          "telephone_number": "850-555-0139"
+        }
+      ],
+      "basic": {
+        "certification_date": "2020-12-13",
+        "credential": "PharmD",
+        "enumeration_date": "2012-07-23",
+        "first_name": "CHRIS",
+        "last_name": "PLACEHOLDER",
+        "last_updated": "2020-12-13",
+        "middle_name": "ALAN",
+        "name_prefix": "Dr.",
+        "name_suffix": "Jr.",
+        "sex": "M",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1343039822000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1607878789000",
+      "number": "9000000004",
+      "other_names": [],
+      "practiceLocations": [
+        {
+          "address_1": "450 SAMPLE ST",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323090033",
+          "state": "FL",
+          "telephone_number": "850-555-0140"
+        }
+      ],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00017",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "460 EXAMPLE AVE",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323030034",
+          "state": "FL",
+          "telephone_number": "850-555-0141"
+        },
+        {
+          "address_1": "470 TEST RD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "32301",
+          "state": "FL",
+          "telephone_number": "850-555-0142"
+        }
+      ],
+      "basic": {
+        "certification_date": "2025-04-09",
+        "enumeration_date": "2025-04-09",
+        "first_name": "NOEL",
+        "last_name": "DEMOSKI",
+        "last_updated": "2025-04-09",
+        "middle_name": "LANE",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1744239602000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1744239602000",
+      "number": "9000000018",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00018",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "480 DEMO BLVD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "JACKSONVILLE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "322070035",
+          "state": "FL",
+          "telephone_number": "904-555-0143"
+        },
+        {
+          "address_1": "490 MOCK LN",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010036",
+          "state": "FL",
+          "telephone_number": "850-555-0144"
+        }
+      ],
+      "basic": {
+        "certification_date": "2020-08-27",
+        "credential": "PharmD",
+        "enumeration_date": "2020-08-28",
+        "first_name": "OAKLEY",
+        "last_name": "MOCKLEY",
+        "last_updated": "2020-08-28",
+        "middle_name": "SAGE",
+        "name_prefix": "Dr.",
+        "sex": "M",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1598650204000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1598650204000",
+      "number": "9000000019",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00019",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "500 FICTION CT",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323080037",
+          "state": "FL",
+          "telephone_number": "850-555-0145"
+        },
+        {
+          "address_1": "510 PRETEND WAY",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323080038",
+          "state": "FL",
+          "telephone_number": "850-555-0146"
+        }
+      ],
+      "basic": {
+        "credential": "rph",
+        "enumeration_date": "2013-01-11",
+        "first_name": "PARKER",
+        "last_name": "FICTIONS",
+        "last_updated": "2013-01-11",
+        "middle_name": "FINLEY",
+        "name_prefix": "--",
+        "name_suffix": "--",
+        "sex": "M",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1357955181000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1357955181000",
+      "number": "9000000020",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00020",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "520 SAMPLE ST",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323090039",
+          "state": "FL",
+          "telephone_number": "850-555-0147"
+        },
+        {
+          "address_1": "530 EXAMPLE AVE",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323090040",
+          "state": "FL",
+          "telephone_number": "850-555-0148"
+        }
+      ],
+      "basic": {
+        "enumeration_date": "2012-08-03",
+        "first_name": "QUINN",
+        "last_name": "PRETENDER",
+        "last_updated": "2012-08-03",
+        "middle_name": "MORGAN",
+        "name_prefix": "--",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1344031165000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1344031165000",
+      "number": "9000000021",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00021",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "540 TEST RD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010041",
+          "state": "FL",
+          "telephone_number": "850-555-0149"
+        },
+        {
+          "address_1": "550 DEMO BLVD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323090042",
+          "state": "FL",
+          "telephone_number": "850-555-0150"
+        }
+      ],
+      "basic": {
+        "certification_date": "2020-11-25",
+        "credential": "PharmD",
+        "enumeration_date": "2020-11-25",
+        "first_name": "REESE",
+        "last_name": "STANDISH",
+        "last_updated": "2020-11-25",
+        "middle_name": "TOBY",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1606363789000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1606363789000",
+      "number": "9000000022",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00022",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "560 MOCK LN",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "QUINCY",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0152",
+          "postal_code": "323510043",
+          "state": "FL",
+          "telephone_number": "850-555-0151"
+        },
+        {
+          "address_1": "570 FICTION CT",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323170044",
+          "state": "FL",
+          "telephone_number": "850-555-0153"
+        }
+      ],
+      "basic": {
+        "certification_date": "2020-10-28",
+        "enumeration_date": "2020-10-28",
+        "first_name": "SAGE",
+        "last_name": "DUMMONT",
+        "last_updated": "2020-10-28",
+        "sex": "M",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1603901695000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1603901695000",
+      "number": "9000000023",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00023",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "580 PRETEND WAY",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323120045",
+          "state": "FL",
+          "telephone_number": "850-555-0154"
+        },
+        {
+          "address_1": "590 SAMPLE ST",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323120046",
+          "state": "FL",
+          "telephone_number": "850-555-0155"
+        }
+      ],
+      "basic": {
+        "certification_date": "2026-09-17",
+        "enumeration_date": "2026-09-17",
+        "first_name": "TOBY",
+        "last_name": "PLACEWELL",
+        "last_updated": "2026-09-17",
+        "sex": "M",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1789698902000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1789698902000",
+      "number": "9000000024",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00024",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "600 EXAMPLE AVE",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0157",
+          "postal_code": "323120047",
+          "state": "FL",
+          "telephone_number": "850-555-0156"
+        },
+        {
+          "address_1": "610 TEST RD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0159",
+          "postal_code": "323090048",
+          "state": "FL",
+          "telephone_number": "850-555-0158"
+        }
+      ],
+      "basic": {
+        "credential": "Pharm.D.",
+        "enumeration_date": "2011-07-06",
+        "first_name": "AVERY",
+        "last_name": "SAMPLEMAN",
+        "last_updated": "2011-07-06",
+        "middle_name": "AVERY",
+        "name_prefix": "Dr.",
+        "name_suffix": "--",
+        "sex": "M",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1309968483000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1309968483000",
+      "number": "9000000025",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00025",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "620 DEMO BLVD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323120049",
+          "state": "FL",
+          "telephone_number": "850-555-0160"
+        },
+        {
+          "address_1": "630 MOCK LN",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323170050",
+          "state": "FL",
+          "telephone_number": "850-555-0161"
+        }
+      ],
+      "basic": {
+        "certification_date": "2023-06-01",
+        "enumeration_date": "2023-06-01",
+        "first_name": "BLAIR",
+        "last_name": "EXAMPLEFORD",
+        "last_updated": "2023-06-01",
+        "middle_name": "HARPER",
+        "sex": "M",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1685666054000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1685666054000",
+      "number": "9000000026",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00026",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "640 FICTION CT",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "MADISON",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323400051",
+          "state": "FL",
+          "telephone_number": "850-555-0162"
+        },
+        {
+          "address_1": "650 PRETEND WAY",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323030052",
+          "state": "FL",
+          "telephone_number": "850-555-0163"
+        }
+      ],
+      "basic": {
+        "certification_date": "2024-09-17",
+        "credential": "B.S. Pharm.,R.Ph.",
+        "enumeration_date": "2006-12-19",
+        "first_name": "CAMERON",
+        "last_name": "TESTWELL",
+        "last_updated": "2024-09-17",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1166544160000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1726579690000",
+      "number": "9000000027",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00027",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "660 SAMPLE ST",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323030053",
+          "state": "FL",
+          "telephone_number": "850-555-0164"
+        },
+        {
+          "address_1": "670 EXAMPLE AVE",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "LEESBURG",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "347880054",
+          "state": "FL"
+        }
+      ],
+      "basic": {
+        "certification_date": "2026-07-29",
+        "credential": "PharmD",
+        "enumeration_date": "2026-07-29",
+        "first_name": "DANA",
+        "last_name": "DEMOSKI",
+        "last_updated": "2026-07-29",
+        "middle_name": "BLAIR",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1785371703000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1785371703000",
+      "number": "9000000028",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00028",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "680 TEST RD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "800-555-0166",
+          "postal_code": "323030055",
+          "state": "FL",
+          "telephone_number": "800-555-0165"
+        },
+        {
+          "address_1": "690 DEMO BLVD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "800-555-0168",
+          "postal_code": "323030056",
+          "state": "FL",
+          "telephone_number": "800-555-0167"
+        }
+      ],
+      "basic": {
+        "credential": "RPh",
+        "enumeration_date": "2017-02-28",
+        "first_name": "ELLIS",
+        "last_name": "MOCKLEY",
+        "last_updated": "2017-02-28",
+        "middle_name": "INDY",
+        "name_prefix": "--",
+        "name_suffix": "--",
+        "sex": "M",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1488299975000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1488299975000",
+      "number": "9000000029",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00029",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        },
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00030",
+          "primary": false,
+          "state": "FL",
+          "taxonomy_group": ""
+        },
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00031",
+          "primary": false,
+          "state": "CO",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "700 MOCK LN",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "WASHINGTON",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "200600057",
+          "state": "DC",
+          "telephone_number": "202-555-0169"
+        },
+        {
+          "address_1": "710 FICTION CT",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "BOYNTON BEACH",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "334260058",
+          "state": "FL",
+          "telephone_number": "561-555-0170"
+        }
+      ],
+      "basic": {
+        "credential": "PharmD",
+        "enumeration_date": "2014-07-27",
+        "first_name": "FINLEY",
+        "last_name": "FICTIONS",
+        "last_updated": "2018-03-27",
+        "middle_name": "PARKER",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1406474671000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1522166209000",
+      "number": "9000000030",
+      "other_names": [],
+      "practiceLocations": [
+        {
+          "address_1": "720 PRETEND WAY",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010059",
+          "state": "FL",
+          "telephone_number": "561-555-0171"
+        }
+      ],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00032",
+          "primary": true,
+          "state": "DC",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "730 SAMPLE ST",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323090060",
+          "state": "FL",
+          "telephone_number": "850-555-0172"
+        },
+        {
+          "address_1": "740 EXAMPLE AVE",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323170061",
+          "state": "FL",
+          "telephone_number": "850-555-0173"
+        }
+      ],
+      "basic": {
+        "certification_date": "2020-11-25",
+        "enumeration_date": "2020-11-27",
+        "first_name": "GRAY",
+        "last_name": "PRETENDER",
+        "last_updated": "2020-11-27",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1606530848000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1606530848000",
+      "number": "9000000031",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00033",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "750 TEST RD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0175",
+          "postal_code": "323010062",
+          "state": "FL",
+          "telephone_number": "850-555-0174"
+        },
+        {
+          "address_1": "760 DEMO BLVD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0177",
+          "postal_code": "323010063",
+          "state": "FL",
+          "telephone_number": "850-555-0176"
+        }
+      ],
+      "basic": {
+        "certification_date": "2026-07-30",
+        "credential": "Pharm.D.",
+        "enumeration_date": "2006-09-04",
+        "first_name": "HARPER",
+        "last_name": "STANDISH",
+        "last_updated": "2026-07-30",
+        "middle_name": "JESSE",
+        "name_prefix": "Dr.",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1157391241000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1785424835000",
+      "number": "9000000032",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00034",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "770 MOCK LN",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323030064",
+          "state": "FL"
+        },
+        {
+          "address_1": "780 FICTION CT",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "LIVE OAK",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "320640065",
+          "state": "FL",
+          "telephone_number": "386-555-0178"
+        }
+      ],
+      "basic": {
+        "certification_date": "2020-12-03",
+        "credential": "PharmD",
+        "enumeration_date": "2020-12-03",
+        "first_name": "INDY",
+        "last_name": "DUMMONT",
+        "last_updated": "2020-12-03",
+        "sex": "M",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1607027199000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1607027199000",
+      "number": "9000000033",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00035",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "790 PRETEND WAY",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0180",
+          "postal_code": "323050066",
+          "state": "FL",
+          "telephone_number": "850-555-0179"
+        },
+        {
+          "address_1": "800 SAMPLE ST",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0182",
+          "postal_code": "323110067",
+          "state": "FL",
+          "telephone_number": "850-555-0181"
+        }
+      ],
+      "basic": {
+        "credential": "Pharm.D.",
+        "enumeration_date": "2006-07-24",
+        "first_name": "JESSE",
+        "last_name": "PLACEWELL",
+        "last_updated": "2016-12-21",
+        "middle_name": "DANA",
+        "name_prefix": "Dr.",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1153783208000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1482348165000",
+      "number": "9000000034",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00036",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        },
+        {
+          "code": "1835P1200X",
+          "desc": "Pharmacist, Pharmacotherapy",
+          "license": "TEST00037",
+          "primary": false,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "810 EXAMPLE AVE",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323090068",
+          "state": "FL",
+          "telephone_number": "850-555-0183"
+        },
+        {
+          "address_1": "820 TEST RD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323080069",
+          "state": "FL",
+          "telephone_number": "850-555-0184"
+        }
+      ],
+      "basic": {
+        "credential": "Pharm D",
+        "enumeration_date": "2006-09-03",
+        "first_name": "KENDALL",
+        "last_name": "SAMPLEMAN",
+        "last_updated": "2007-07-08",
+        "middle_name": "KENDALL",
+        "name_prefix": "Mrs.",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1157284902000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1183947785000",
+      "number": "9000000035",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00038",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "830 DEMO BLVD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323030070",
+          "state": "FL",
+          "telephone_number": "561-555-0185"
+        },
+        {
+          "address_1": "840 MOCK LN",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323030071",
+          "state": "FL",
+          "telephone_number": "850-555-0186"
+        }
+      ],
+      "basic": {
+        "credential": "PharmD",
+        "enumeration_date": "2018-09-25",
+        "first_name": "LANE",
+        "last_name": "EXAMPLEFORD",
+        "last_updated": "2018-09-25",
+        "middle_name": "REESE",
+        "name_suffix": "Jr.",
+        "sex": "M",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1537915209000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1537915209000",
+      "number": "9000000036",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00039",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "850 FICTION CT",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323170072",
+          "state": "FL",
+          "telephone_number": "850-555-0187"
+        },
+        {
+          "address_1": "860 PRETEND WAY",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323040073",
+          "state": "FL",
+          "telephone_number": "850-555-0188"
+        }
+      ],
+      "basic": {
+        "credential": "PharmD",
+        "enumeration_date": "2017-09-05",
+        "first_name": "MORGAN",
+        "last_name": "TESTWELL",
+        "last_updated": "2017-09-05",
+        "middle_name": "ELLIS",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1504668399000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1504668399000",
+      "number": "9000000037",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00040",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "870 SAMPLE ST",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323170074",
+          "state": "FL"
+        },
+        {
+          "address_1": "880 EXAMPLE AVE",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "ORLANDO",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "328180075",
+          "state": "FL",
+          "telephone_number": "407-555-0189"
+        }
+      ],
+      "basic": {
+        "credential": "PharmD",
+        "enumeration_date": "2014-10-23",
+        "first_name": "NOEL",
+        "last_name": "DEMOSKI",
+        "last_updated": "2014-10-23",
+        "name_prefix": "Dr.",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1414081997000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1414081997000",
+      "number": "9000000038",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00041",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "890 TEST RD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "32305",
+          "state": "FL",
+          "telephone_number": "850-555-0190"
+        },
+        {
+          "address_1": "900 DEMO BLVD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "32305",
+          "state": "FL",
+          "telephone_number": "850-555-0191"
+        }
+      ],
+      "basic": {
+        "enumeration_date": "2013-01-16",
+        "first_name": "OAKLEY",
+        "last_name": "MOCKLEY",
+        "last_updated": "2013-01-16",
+        "middle_name": "SAGE",
+        "name_prefix": "--",
+        "name_suffix": "--",
+        "sex": "M",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1358354452000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1358354452000",
+      "number": "9000000039",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00042",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "910 MOCK LN",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323090076",
+          "state": "FL"
+        },
+        {
+          "address_1": "920 FICTION CT",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323090077",
+          "state": "FL",
+          "telephone_number": "850-555-0192"
+        }
+      ],
+      "basic": {
+        "enumeration_date": "2016-10-29",
+        "first_name": "PARKER",
+        "last_name": "FICTIONS",
+        "last_updated": "2016-10-29",
+        "name_prefix": "--",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1477757040000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1477757040000",
+      "number": "9000000040",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00043",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "930 PRETEND WAY",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323120078",
+          "state": "FL",
+          "telephone_number": "850-555-0193"
+        },
+        {
+          "address_1": "940 SAMPLE ST",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0195",
+          "postal_code": "323120079",
+          "state": "FL",
+          "telephone_number": "850-555-0194"
+        }
+      ],
+      "basic": {
+        "certification_date": "2026-06-18",
+        "credential": "RPh",
+        "enumeration_date": "2025-09-09",
+        "first_name": "QUINN",
+        "last_name": "PRETENDER",
+        "last_updated": "2026-06-18",
+        "middle_name": "MORGAN",
+        "sex": "M",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1757452802000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1781799935000",
+      "number": "9000000041",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00044",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "950 EXAMPLE AVE",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0197",
+          "postal_code": "323110080",
+          "state": "FL",
+          "telephone_number": "850-555-0196"
+        },
+        {
+          "address_1": "960 TEST RD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0199",
+          "postal_code": "323110081",
+          "state": "FL",
+          "telephone_number": "850-555-0198"
+        }
+      ],
+      "basic": {
+        "certification_date": "2025-10-01",
+        "enumeration_date": "2025-10-01",
+        "first_name": "REESE",
+        "last_name": "STANDISH",
+        "last_updated": "2025-10-01",
+        "sex": "M",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1759371602000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1759371602000",
+      "number": "9000000042",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00045",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "970 DEMO BLVD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323080082",
+          "state": "FL",
+          "telephone_number": "850-555-0100"
+        },
+        {
+          "address_1": "980 MOCK LN",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "QUINCY",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0102",
+          "postal_code": "323510083",
+          "state": "FL",
+          "telephone_number": "850-555-0101"
+        }
+      ],
+      "basic": {
+        "certification_date": "2026-10-01",
+        "credential": "PharmD, RPh",
+        "enumeration_date": "2024-05-21",
+        "first_name": "SAGE",
+        "last_name": "DUMMONT",
+        "last_updated": "2026-10-01",
+        "name_prefix": "Dr.",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1716312905000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1790866084000",
+      "number": "9000000043",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00046",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "990 FICTION CT",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "THOMASVILLE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "367840084",
+          "state": "AL",
+          "telephone_number": "334-555-0103"
+        },
+        {
+          "address_1": "1000 PRETEND WAY",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323080085",
+          "state": "FL",
+          "telephone_number": "678-555-0104"
+        }
+      ],
+      "basic": {
+        "certification_date": "2020-03-17",
+        "credential": "Pharmacist",
+        "enumeration_date": "2020-03-17",
+        "first_name": "TOBY",
+        "last_name": "PLACEWELL",
+        "last_updated": "2020-03-17",
+        "sex": "M",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1584469258000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1584469258000",
+      "number": "9000000044",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00047",
+          "primary": true,
+          "state": "AL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "1010 SAMPLE ST",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323090086",
+          "state": "FL",
+          "telephone_number": "850-555-0105"
+        },
+        {
+          "address_1": "1020 EXAMPLE AVE",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323120087",
+          "state": "FL",
+          "telephone_number": "850-555-0106"
+        }
+      ],
+      "basic": {
+        "credential": "RPh",
+        "enumeration_date": "2014-12-03",
+        "first_name": "AVERY",
+        "last_name": "SAMPLEMAN",
+        "last_updated": "2014-12-03",
+        "name_prefix": "--",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1417655643000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1417655643000",
+      "number": "9000000045",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00048",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        },
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00049",
+          "primary": false,
+          "state": "GA",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "1030 TEST RD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323050088",
+          "state": "FL",
+          "telephone_number": "850-555-0107"
+        },
+        {
+          "address_1": "1040 DEMO BLVD",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323050089",
+          "state": "FL",
+          "telephone_number": "850-555-0108"
+        }
+      ],
+      "basic": {
+        "credential": "Pharm.D.",
+        "enumeration_date": "2013-07-11",
+        "first_name": "BLAIR",
+        "last_name": "EXAMPLEFORD",
+        "last_updated": "2013-07-11",
+        "name_prefix": "--",
+        "name_suffix": "--",
+        "sex": "M",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1373559575000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1373559575000",
+      "number": "9000000046",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00050",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "1050 MOCK LN",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0110",
+          "postal_code": "323170090",
+          "state": "FL",
+          "telephone_number": "850-555-0109"
+        },
+        {
+          "address_1": "1060 FICTION CT",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0112",
+          "postal_code": "323170091",
+          "state": "FL",
+          "telephone_number": "850-555-0111"
+        }
+      ],
+      "basic": {
+        "credential": "Pharm.D.",
+        "enumeration_date": "2005-08-02",
+        "first_name": "CAMERON",
+        "last_name": "TESTWELL",
+        "last_updated": "2026-07-13",
+        "middle_name": "OAKLEY",
+        "name_prefix": "Dr.",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1123009433000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1783941350000",
+      "number": "9000000047",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00051",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "1070 PRETEND WAY",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0114",
+          "postal_code": "323100092",
+          "state": "FL",
+          "telephone_number": "850-555-0113"
+        },
+        {
+          "address_1": "1080 SAMPLE ST",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "850-555-0116",
+          "postal_code": "323100093",
+          "state": "FL",
+          "telephone_number": "850-555-0115"
+        }
+      ],
+      "basic": {
+        "credential": "PharmD",
+        "enumeration_date": "2005-12-26",
+        "first_name": "DANA",
+        "last_name": "DEMOSKI",
+        "last_updated": "2010-02-19",
+        "middle_name": "BLAIR",
+        "name_prefix": "Mrs.",
+        "name_suffix": "--",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1135607755000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1266614028000",
+      "number": "9000000048",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00052",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        },
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00053",
+          "primary": false,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "1090 EXAMPLE AVE",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "fax_number": "855-555-0118",
+          "postal_code": "323010094",
+          "state": "FL",
+          "telephone_number": "800-555-0117"
+        },
+        {
+          "address_1": "1100 TEST RD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323010095",
+          "state": "FL",
+          "telephone_number": "800-555-0119"
+        }
+      ],
+      "basic": {
+        "credential": "PharmD",
+        "enumeration_date": "2018-08-09",
+        "first_name": "ELLIS",
+        "last_name": "MOCKLEY",
+        "last_updated": "2018-08-09",
+        "middle_name": "INDY",
+        "name_prefix": "Mrs.",
+        "sex": "F",
+        "sole_proprietor": "NO",
+        "status": "A"
+      },
+      "created_epoch": "1533841497000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1533841497000",
+      "number": "9000000049",
+      "other_names": [
+        {
+          "code": "1",
+          "first_name": "ELLIS",
+          "last_name": "OLDNAME",
+          "type": "Former Name"
+        }
+      ],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "1835P0018X",
+          "desc": "Pharmacist, Pharmacist Clinician (PhC)/ Clinical Pharmacy Specialist",
+          "license": "TEST00054",
+          "primary": true,
+          "state": "FL",
+          "taxonomy_group": ""
+        }
+      ]
+    },
+    {
+      "addresses": [
+        {
+          "address_1": "1110 DEMO BLVD",
+          "address_purpose": "MAILING",
+          "address_type": "DOM",
+          "city": "TALLAHASSEE",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "323120096",
+          "state": "FL"
+        },
+        {
+          "address_1": "1120 MOCK LN",
+          "address_purpose": "LOCATION",
+          "address_type": "DOM",
+          "city": "ATLANTA",
+          "country_code": "US",
+          "country_name": "United States",
+          "postal_code": "303050097",
+          "state": "GA",
+          "telephone_number": "850-555-0120"
+        }
+      ],
+      "basic": {
+        "enumeration_date": "2017-12-05",
+        "first_name": "FINLEY",
+        "last_name": "FICTIONS",
+        "last_updated": "2017-12-05",
+        "middle_name": "PARKER",
+        "sex": "F",
+        "sole_proprietor": "YES",
+        "status": "A"
+      },
+      "created_epoch": "1512499088000",
+      "endpoints": [],
+      "enumeration_type": "NPI-1",
+      "identifiers": [],
+      "last_updated_epoch": "1512499088000",
+      "number": "9000000050",
+      "other_names": [],
+      "practiceLocations": [],
+      "taxonomies": [
+        {
+          "code": "183500000X",
+          "desc": "Pharmacist",
+          "license": "TEST00055",
+          "primary": true,
+          "state": "GA",
+          "taxonomy_group": ""
+        }
+      ]
+    }
+  ]
+}

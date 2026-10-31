@@ -7,7 +7,7 @@ use App\Npi\Data\SearchCriteria;
 
 it('describes the search for the results page', function () {
     $criteria = SearchCriteria::fromArray([
-        'number' => '1104241314',
+        'number' => '9000000001',
         'enumeration_type' => 'NPI-1',
         'taxonomy_description' => 'pharmacist',
         'first_name' => 'robert',
@@ -20,7 +20,7 @@ it('describes the search for the results page', function () {
     ]);
 
     expect($criteria->summary())->toBe([
-        'NPI' => '1104241314',
+        'NPI' => '9000000001',
         'Provider type' => 'Individual',
         'Taxonomy' => 'pharmacist',
         'First name' => 'robert (exact)',
