@@ -156,7 +156,7 @@ The caps themselves make sense: deep paging is slow for a database, and CMS publ
 
 | # | Issue | What the app does instead |
 |---|---|---|
-| S1 | **Paging:** the first click on More repeats results 1–100; there's no Previous; each click jumps to the top. | Previous and Next from a page number, with no repeats. |
+| S1 | **Paging:** the first click on More repeats results 1–100, and each click jumps to the top. A Back button goes back 100 results. | Previous and Next from a page number, with no repeats. |
 | S2 | **The search isn't in the URL:** refresh, Back, a bookmark or a shared link brings back an empty form. | The criteria and page are in the results URL. |
 | S3 | **The matched address isn't shown** (a Tallahassee search lists a provider in Crawfordville), the visible side of A11. | The match note. |
 | S4 | **The provider page can't be embedded** (`X-Frame-Options: SAMEORIGIN`). | Details open under the row, with a link to the official page. |
@@ -338,11 +338,11 @@ The spec allows a modal, a back button, split view, or another solution, and all
   - **Paging** (S1, S2):
     - The **More** button replaces the rows and jumps to the top of the page.
     - The first click repeats results 1–100; it takes a second click to get 101–200.
-    - There is no Previous button.
+    - A **Back** button goes back 100 results. An earlier version of this plan said there was no Previous button; that was wrong (checked Nov 3, 2026).
     - The site is a single-page app: the browser loads `/search` once, and its JavaScript does the rest. It has two URLs, but `/results` is never requested from the server. The network log shows only `GET /search`, then a `POST /RegistryBack/search` for the search and another for the More click, while the JavaScript changes the address bar to `/results` itself.
     - **Its backend isn't the public API** (S7, checked Oct 31, 2026, by reading the site's JavaScript). It posts to `/RegistryBack/search`, an internal endpoint with no documentation, asking for 101 rows to know whether there's a next page, showing 100, and turning More off at row 2,100. The public API the app uses stops at 1,200 (A16). The app doesn't call `/RegistryBack/`: it isn't offered for outside use and could change or block other callers without notice, and the spec's 1,200 limit matches the public API.
     - The `/results` URL carries no criteria or page. Loading it directly (refresh, bookmark, or a shared link) redirects to `/search` with an empty form, so the search is lost.
-    - The app pages from a server-side page number (no repeat), offers Previous, and keeps the criteria and page in the URL.
+    - The app pages from a server-side page number (no repeat) and keeps the criteria and page in the URL.
 - **Provider page** (`/provider-view/{npi}`; checked one organization and one individual):
   - Header: name with prefix (e.g. "Mr." before an individual's name). Sex for individuals; "Organization Subpart" for organizations.
   - Summary: NPI, Last Updated, Certification Date.
